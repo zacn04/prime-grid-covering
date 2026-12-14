@@ -1,0 +1,155 @@
+Project-wide traversal of 1077 constants from 42 modules reached 49504 declarations. Axioms [Quot.sound,
+ Classical.choice,
+ propext]
+PrimeGrid.martingale reaches 37938 declarations, including [PrimeGrid.conditional_M,
+ PrimeGrid.test_avg,
+ MeasureTheory.martingale_of_setIntegral_eq_succ]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.condExp_variance reaches 37910 declarations, including [PrimeGrid.condExp_eq_avg,
+ PrimeGrid.conditional_variance]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.finite_maximal_pi reaches 36360 declarations, including [PrimeGrid.sum_hit,
+ PrimeGrid.conditional_F,
+ PrimeGrid.conditional_variance,
+ PrimeGrid.second_chain,
+ PrimeGrid.doob_L2,
+ PrimeGrid.law_eq_pi]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.mertens reaches 43256 declarations, including [PrimeGrid.weight_tail,
+ PrimeGrid.first_mertens,
+ Chebyshev.theta_le_log4_mul_x,
+ Nat.factorization_factorial]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.arithmetic_bound reaches 43282 declarations, including [PrimeGrid.mertens,
+ PrimeGrid.weight_tail,
+ PrimeGrid.bP_le,
+ PrimeGrid.AP_bound]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.prime_maximal reaches 45419 declarations, including [PrimeGrid.finite_maximal,
+ PrimeGrid.project_law,
+ PrimeGrid.U_prefix,
+ PrimeGrid.mertens,
+ PrimeGrid.AP_bound,
+ MeasureTheory.lintegral_iSup]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.product_asymptotic reaches 45508 declarations, including [PrimeGrid.dyadic_ae,
+ PrimeGrid.block_tendsto,
+ PrimeGrid.finite_maximal,
+ PrimeGrid.project_law,
+ PrimeGrid.sandwich]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.log_asymptotic reaches 45518 declarations, including [PrimeGrid.product_asymptotic,
+ PrimeGrid.VP_log_uniform]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.real_product_asymptotic reaches 45529 declarations, including [PrimeGrid.product_asymptotic,
+ PrimeGrid.floor_U,
+ PrimeGrid.floor_V]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.real_log_asymptotic reaches 45547 declarations, including [PrimeGrid.log_asymptotic,
+ PrimeGrid.log_floor_uniform]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.joint_asymptotics reaches 45550 declarations, including [PrimeGrid.maximal_eventually,
+ PrimeGrid.markov_dyadic,
+ MeasureTheory.ae_eventually_notMem,
+ PrimeGrid.sandwich,
+ PrimeGrid.VP_log_uniform,
+ PrimeGrid.log_floor_uniform]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.real_maximal reaches 45446 declarations, including [PrimeGrid.floor_sup,
+ PrimeGrid.maximal_eventually]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.General.g_mean reaches 35784 declarations, including [PrimeGrid.General.h_mean,
+ PrimeGrid.General.h_ae,
+ PrimeGrid.General.g_eq]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.General.component_discrepancy reaches 36284 declarations, including [PrimeGrid.General.periodic_discrepancy,
+ PrimeGrid.General.strip_error,
+ PrimeGrid.General.family_pieces]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.General.prime_frontier reaches 13174 declarations, including [PrimeGrid.General.survivor_frontier,
+ PrimeGrid.General.exposed_iff,
+ PrimeGrid.General.mem_cell_interior,
+ PrimeGrid.General.exposed_boundary]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.General.exposure_probability reaches 27532 declarations, including [PrimeGrid.General.fixed_conditional,
+ PrimeGrid.General.fixed_inter,
+ PrimeGrid.General.exposed_conditional,
+ PrimeGrid.General.cutoff_product,
+ PrimeGrid.resample]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.General.topological_bound reaches 14923 declarations, including [PrimeGrid.General.exposed_boundary,
+ PrimeGrid.General.partition_bound,
+ PrimeGrid.General.components_eq]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.General.expected_topological_count reaches 30783 declarations, including [PrimeGrid.General.expected_components,
+ PrimeGrid.General.exposed_conditional,
+ PrimeGrid.General.survive_mean,
+ PrimeGrid.General.strict_count,
+ PrimeGrid.General.open_card,
+ PrimeGrid.General.cutoff_product,
+ PrimeGrid.General.grid_average]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.General.prime_condExp_hit reaches 39435 declarations, including [PrimeGrid.General.project_avg,
+ PrimeGrid.General.sum_hit,
+ PrimeGrid.test_avg]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.General.prime_condExp_F reaches 39461 declarations, including [PrimeGrid.General.conditional_F,
+ PrimeGrid.General.mean_hit,
+ PrimeGrid.project_law]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.General.prime_condExp_variance reaches 39989 declarations, including [PrimeGrid.General.conditional_variance,
+ PrimeGrid.General.integral_actual_le,
+ PrimeGrid.General.hit_bound,
+ PrimeGrid.centered_bound]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.General.prime_martingale reaches 39531 declarations, including [PrimeGrid.General.MP_test,
+ PrimeGrid.General.M_test,
+ PrimeGrid.General.conditional_M,
+ PrimeGrid.General.F_update,
+ PrimeGrid.project_law]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.General.mertens_uniform reaches 43304 declarations, including [PrimeGrid.mertens,
+ PrimeGrid.General.log_relative_error,
+ PrimeGrid.weight_tail]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.General.square_series reaches 43355 declarations, including [PrimeGrid.General.square_bound,
+ PrimeGrid.General.doubling,
+ PrimeGrid.General.mertens_uniform]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.General.slow_series reaches 43274 declarations, including [PrimeGrid.General.slow_tail,
+ PrimeGrid.first_mertens,
+ PrimeGrid.General.power_difference]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.General.drift_series reaches 43891 declarations, including [PrimeGrid.General.envelope_point,
+ PrimeGrid.General.ratio_comparison,
+ Chebyshev.eventually_primeCounting_le,
+ PrimeGrid.General.slow_bound,
+ PrimeGrid.General.square_bound]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.General.finite_maximal reaches 37110 declarations, including [PrimeGrid.General.finite_doob,
+ PrimeGrid.doob_L2_of_test,
+ PrimeGrid.General.expected_drift,
+ PrimeGrid.General.drift_integer,
+ PrimeGrid.General.expected_components]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.General.auxiliary_maximal reaches 46437 declarations, including [PrimeGrid.General.Dstar_series,
+ PrimeGrid.General.martingale_maximal,
+ PrimeGrid.General.finite_maximal,
+ MeasureTheory.lintegral_iSup]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.General.prime_maximal reaches 46408 declarations, including [PrimeGrid.project_law,
+ PrimeGrid.General.X_prefix,
+ PrimeGrid.General.U_prefix,
+ PrimeGrid.General.v_prefix,
+ PrimeGrid.General.window_transfer,
+ PrimeGrid.General.finite_maximal,
+ PrimeGrid.doob_L2_of_test,
+ PrimeGrid.General.second_step,
+ PrimeGrid.General.conditional_variance,
+ PrimeGrid.General.expected_components,
+ PrimeGrid.General.grid_average,
+ PrimeGrid.General.exposed_boundary,
+ PrimeGrid.General.strict_count,
+ PrimeGrid.General.open_card,
+ PrimeGrid.General.periodic_discrepancy,
+ PrimeGrid.General.strip_error,
+ PrimeGrid.General.good,
+ PrimeGrid.General.slow_tail,
+ PrimeGrid.General.square_bound,
+ PrimeGrid.mertens]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.General.product_asymptotic reaches 46539 declarations, including [PrimeGrid.General.subsequence_ae,
+ PrimeGrid.General.failure_series,
+ PrimeGrid.General.markov,
+ MeasureTheory.ae_eventually_notMem,
+ PrimeGrid.General.sandwich,
+ PrimeGrid.General.block_tendsto]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.General.log_asymptotic reaches 46542 declarations, including [PrimeGrid.General.product_asymptotic,
+ PrimeGrid.General.mertens_uniform,
+ PrimeGrid.uniform_mul]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.General.real_maximal reaches 46433 declarations, including [PrimeGrid.General.floor_sup,
+ PrimeGrid.General.floor_F,
+ PrimeGrid.General.floor_V,
+ PrimeGrid.General.maximal_eventually]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.General.real_product_asymptotic reaches 46558 declarations, including [PrimeGrid.General.product_asymptotic,
+ PrimeGrid.General.floor_U,
+ PrimeGrid.General.floor_V]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.General.real_log_asymptotic reaches 46569 declarations, including [PrimeGrid.General.log_asymptotic,
+ PrimeGrid.log_floor_uniform]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.General.joint_asymptotics reaches 46573 declarations, including [PrimeGrid.General.product_asymptotic,
+ PrimeGrid.General.uniform_power,
+ PrimeGrid.General.floor_U,
+ PrimeGrid.log_floor_uniform]. Axioms [Quot.sound, Classical.choice, propext]
+PrimeGrid.General.joint_limits reaches 46579 declarations, including [PrimeGrid.General.joint_asymptotics,
+ PrimeGrid.General.uniform_limit]. Axioms [Quot.sound, Classical.choice, propext]

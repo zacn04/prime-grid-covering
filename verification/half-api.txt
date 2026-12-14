@@ -1,0 +1,468 @@
+PrimeGrid.cell : ℕ → ℕ → Set ℝ
+PrimeGrid.tail : ℕ → Set ℝ
+PrimeGrid.hit : Set ℝ → ℕ → ℕ → ℝ
+@PrimeGrid.finite_unit : ∀ {U : Set ℝ}, U ⊆ Set.Icc 0 1 → MeasureTheory.volume U ≠ ⊤
+PrimeGrid.measurable_cell : ∀ (d a : ℕ), MeasurableSet (PrimeGrid.cell d a)
+PrimeGrid.hit_nonneg : ∀ (U : Set ℝ) (d a : ℕ), 0 ≤ PrimeGrid.hit U d a
+PrimeGrid.hit_le : ∀ (U : Set ℝ) {d : ℕ}, 2 ≤ d → ∀ (a : ℕ), PrimeGrid.hit U d a ≤ 1 / ↑d
+@PrimeGrid.tail_vol : ∀ {d : ℕ}, 2 ≤ d → MeasureTheory.volume.real (PrimeGrid.tail d) = 1 / (2 * ↑d)
+@PrimeGrid.tail_avoids : ∀ {q d : ℕ},
+  2 ≤ q → q < d → ∀ (a : Fin q) {x : ℝ}, x ∈ PrimeGrid.tail d → x ∉ PrimeGrid.cell q ↑a
+@PrimeGrid.sum_hit : ∀ {U : Set ℝ},
+  U ⊆ Set.Icc 0 1 →
+    ∀ {d : ℕ}, 2 ≤ d → PrimeGrid.tail d ⊆ U → ∑ a, PrimeGrid.hit U d ↑a = MeasureTheory.volume.real U - 1 / (2 * ↑d)
+@PrimeGrid.Sample : {n : ℕ} → (Fin n → ℕ) → Type
+@PrimeGrid.law : {n : ℕ} → (d : Fin n → ℕ) → MeasureTheory.Measure (PrimeGrid.Sample d)
+PrimeGrid.digit : (p : ℕ) → MeasureTheory.Measure (Fin p)
+PrimeGrid.past : (n : ℕ) → ℕ → Finset (Fin n)
+@PrimeGrid.U : {n : ℕ} → (d : Fin n → ℕ) → ℕ → PrimeGrid.Sample d → Set ℝ
+@PrimeGrid.F : {n : ℕ} → (d : Fin n → ℕ) → ℕ → PrimeGrid.Sample d → ℝ
+PrimeGrid.factor : ℕ → ℝ
+@PrimeGrid.V : {n : ℕ} → (Fin n → ℕ) → ℕ → ℝ
+@PrimeGrid.b : {n : ℕ} → (Fin n → ℕ) → ℕ → ℝ
+@PrimeGrid.A : {n : ℕ} → (Fin n → ℕ) → ℕ → ℝ
+@PrimeGrid.M : {n : ℕ} → (d : Fin n → ℕ) → ℕ → PrimeGrid.Sample d → ℝ
+@PrimeGrid.err : {n : ℕ} → (d : Fin n → ℕ) → ℕ → PrimeGrid.Sample d → ℝ
+PrimeGrid.peak : (ℕ → ℝ) → ℕ → ℝ
+@PrimeGrid.maxErr : {n : ℕ} → (d : Fin n → ℕ) → PrimeGrid.Sample d → ℝ
+@PrimeGrid.sample_nonempty : ∀ {n : ℕ} {d : Fin n → ℕ}, (∀ (i : Fin n), 2 ≤ d i) → Nonempty (PrimeGrid.Sample d)
+@PrimeGrid.law_eq_pi : ∀ {n : ℕ} {d : Fin n → ℕ},
+  PrimeGrid.law d = MeasureTheory.Measure.pi fun i => PrimeGrid.digit (d i)
+@PrimeGrid.integral_law : ∀ {n : ℕ} {d : Fin n → ℕ} [Nonempty (PrimeGrid.Sample d)] (f : PrimeGrid.Sample d → ℝ),
+  ∫ (w : PrimeGrid.Sample d), f w ∂PrimeGrid.law d = Finset.univ.expect fun w => f w
+@PrimeGrid.mem_past : ∀ {n : ℕ} {i : Fin n} {j : ℕ}, i ∈ PrimeGrid.past n j ↔ ↑i < j
+@PrimeGrid.past_zero : ∀ {n : ℕ}, PrimeGrid.past n 0 = ∅
+@PrimeGrid.past_all : ∀ {n : ℕ}, PrimeGrid.past n n = Finset.univ
+@PrimeGrid.past_step : ∀ {n : ℕ} (i : Fin n), PrimeGrid.past n (↑i + 1) = insert i (PrimeGrid.past n ↑i)
+@PrimeGrid.past_mono : ∀ {n j k : ℕ}, j ≤ k → PrimeGrid.past n j ⊆ PrimeGrid.past n k
+@PrimeGrid.factor_pos : ∀ {p : ℕ}, 2 ≤ p → 0 < PrimeGrid.factor p
+@PrimeGrid.V_pos : ∀ {n : ℕ} {d : Fin n → ℕ}, (∀ (i : Fin n), 2 ≤ d i) → ∀ (j : ℕ), 0 < PrimeGrid.V d j
+@PrimeGrid.V_step : ∀ {n : ℕ} (d : Fin n → ℕ) (i : Fin n),
+  PrimeGrid.V d (↑i + 1) = PrimeGrid.V d ↑i * PrimeGrid.factor (d i)
+@PrimeGrid.b_step : ∀ {n : ℕ} (d : Fin n → ℕ) (i : Fin n),
+  PrimeGrid.b d (↑i + 1) = PrimeGrid.b d ↑i + 1 / (2 * ↑(d i) ^ 2 * PrimeGrid.V d (↑i + 1))
+@PrimeGrid.A_step : ∀ {n : ℕ} (d : Fin n → ℕ) (i : Fin n),
+  PrimeGrid.A d (↑i + 1) = PrimeGrid.A d ↑i + 1 / (↑(d i) * (↑(d i) - 1) * PrimeGrid.V d (↑i + 1))
+@PrimeGrid.b_mono : ∀ {n : ℕ} {d : Fin n → ℕ}, (∀ (i : Fin n), 2 ≤ d i) → Monotone (PrimeGrid.b d)
+@PrimeGrid.b_nonneg : ∀ {n : ℕ} {d : Fin n → ℕ}, (∀ (i : Fin n), 2 ≤ d i) → ∀ (j : ℕ), 0 ≤ PrimeGrid.b d j
+@PrimeGrid.U_subset : ∀ {n : ℕ} (d : Fin n → ℕ) (j : ℕ) (w : PrimeGrid.Sample d), PrimeGrid.U d j w ⊆ Set.Icc 0 1
+@PrimeGrid.U_measurable : ∀ {n : ℕ} (d : Fin n → ℕ) (j : ℕ) (w : PrimeGrid.Sample d), MeasurableSet (PrimeGrid.U d j w)
+@PrimeGrid.U_finite : ∀ {n : ℕ} (d : Fin n → ℕ) (j : ℕ) (w : PrimeGrid.Sample d),
+  MeasureTheory.volume (PrimeGrid.U d j w) ≠ ⊤
+@PrimeGrid.F_nonneg : ∀ {n : ℕ} (d : Fin n → ℕ) (j : ℕ) (w : PrimeGrid.Sample d), 0 ≤ PrimeGrid.F d j w
+@PrimeGrid.F_zero : ∀ {n : ℕ} (d : Fin n → ℕ) (w : PrimeGrid.Sample d), PrimeGrid.F d 0 w = 1
+@PrimeGrid.M_zero : ∀ {n : ℕ} (d : Fin n → ℕ) (w : PrimeGrid.Sample d), PrimeGrid.M d 0 w = 1
+@PrimeGrid.tail_subset : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    StrictMono d → ∀ (i : Fin n) (w : PrimeGrid.Sample d), PrimeGrid.tail (d i) ⊆ PrimeGrid.U d (↑i) w
+@PrimeGrid.F_step : ∀ {n : ℕ} (d : Fin n → ℕ) (i : Fin n) (w : PrimeGrid.Sample d),
+  PrimeGrid.F d (↑i + 1) w = PrimeGrid.F d (↑i) w - PrimeGrid.hit (PrimeGrid.U d (↑i) w) (d i) ↑(w i)
+@PrimeGrid.Agree : {n : ℕ} → {d : Fin n → ℕ} → ℕ → PrimeGrid.Sample d → PrimeGrid.Sample d → Prop
+@PrimeGrid.Known : {n : ℕ} → {d : Fin n → ℕ} → ℕ → (PrimeGrid.Sample d → ℝ) → Prop
+@PrimeGrid.U_known : ∀ {n : ℕ} {d : Fin n → ℕ} {j : ℕ} {w v : PrimeGrid.Sample d},
+  PrimeGrid.Agree j w v → PrimeGrid.U d j w = PrimeGrid.U d j v
+@PrimeGrid.F_known : ∀ {n : ℕ} (d : Fin n → ℕ) (j : ℕ), PrimeGrid.Known j (PrimeGrid.F d j)
+@PrimeGrid.M_known : ∀ {n : ℕ} (d : Fin n → ℕ) (j : ℕ), PrimeGrid.Known j (PrimeGrid.M d j)
+@PrimeGrid.history : {n : ℕ} → (d : Fin n → ℕ) → ℕ → MeasurableSpace (PrimeGrid.Sample d)
+@PrimeGrid.Agree.mono : ∀ {n : ℕ} {d : Fin n → ℕ} {j k : ℕ} {w v : PrimeGrid.Sample d},
+  PrimeGrid.Agree j w v → k ≤ j → PrimeGrid.Agree k w v
+@PrimeGrid.filtration : {n : ℕ} → (d : Fin n → ℕ) → MeasureTheory.Filtration ℕ inferInstance
+@PrimeGrid.Known.meas : ∀ {n : ℕ} {d : Fin n → ℕ} {j : ℕ} {f : PrimeGrid.Sample d → ℝ},
+  PrimeGrid.Known j f → Measurable f
+@PrimeGrid.F_meas : ∀ {n : ℕ} (d : Fin n → ℕ) (j : ℕ), Measurable (PrimeGrid.F d j)
+@PrimeGrid.X : {n : ℕ} → (d : Fin n → ℕ) → ℕ → PrimeGrid.Sample d → ℝ
+@PrimeGrid.corrected : ∀ {n : ℕ} (d : Fin n → ℕ) (j : ℕ) (w : PrimeGrid.Sample d),
+  PrimeGrid.M d j w = PrimeGrid.X d j w - PrimeGrid.b d j
+@PrimeGrid.X_meas : ∀ {n : ℕ} (d : Fin n → ℕ) (j : ℕ), Measurable (PrimeGrid.X d j)
+@PrimeGrid.M_square_integrable : ∀ {n : ℕ} {d : Fin n → ℕ} [Nonempty (PrimeGrid.Sample d)] (j : ℕ),
+  MeasureTheory.Integrable (fun w => PrimeGrid.M d j w ^ 2) (PrimeGrid.law d)
+@PrimeGrid.maxErr_integrable : ∀ {n : ℕ} {d : Fin n → ℕ} [Nonempty (PrimeGrid.Sample d)],
+  MeasureTheory.Integrable (PrimeGrid.maxErr d) (PrimeGrid.law d)
+@PrimeGrid.frozen : ∀ {n : ℕ} (d : Fin n → ℕ) {j : ℕ}, n ≤ j → PrimeGrid.M d (j + 1) = PrimeGrid.M d j
+@PrimeGrid.avg : {n : ℕ} → {d : Fin n → ℕ} → Fin n → (PrimeGrid.Sample d → ℝ) → PrimeGrid.Sample d → ℝ
+@PrimeGrid.update_agree : ∀ {n : ℕ} {d : Fin n → ℕ} (i : Fin n) (w : PrimeGrid.Sample d) (a : Fin (d i)),
+  PrimeGrid.Agree (↑i) (Function.update w i a) w
+@PrimeGrid.resample : ∀ {n : ℕ} {d : Fin n → ℕ} (i : Fin n) [NeZero (d i)] (f : PrimeGrid.Sample d → ℝ),
+  (Finset.univ.expect fun w => PrimeGrid.avg i f w) = Finset.univ.expect fun w => f w
+@PrimeGrid.F_resampled : ∀ {n : ℕ} (d : Fin n → ℕ) (i : Fin n) (w : PrimeGrid.Sample d) (a : Fin (d i)),
+  PrimeGrid.F d (↑i + 1) (Function.update w i a) = PrimeGrid.F d (↑i) w - PrimeGrid.hit (PrimeGrid.U d (↑i) w) (d i) ↑a
+@PrimeGrid.mean_hit : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    StrictMono d →
+      ∀ (i : Fin n) (w : PrimeGrid.Sample d),
+        (Finset.univ.expect fun a => PrimeGrid.hit (PrimeGrid.U d (↑i) w) (d i) ↑a) =
+          (PrimeGrid.F d (↑i) w - 1 / (2 * ↑(d i))) / ↑(d i)
+@PrimeGrid.conditional_F : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    StrictMono d →
+      ∀ (i : Fin n) (w : PrimeGrid.Sample d),
+        PrimeGrid.avg i (PrimeGrid.F d (↑i + 1)) w =
+          PrimeGrid.factor (d i) * PrimeGrid.F d (↑i) w + 1 / (2 * ↑(d i) ^ 2)
+@PrimeGrid.conditional_variance : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    StrictMono d →
+      ∀ (i : Fin n) (w : PrimeGrid.Sample d),
+        (Finset.univ.expect fun a =>
+            (PrimeGrid.F d (↑i + 1) (Function.update w i a) - PrimeGrid.avg i (PrimeGrid.F d (↑i + 1)) w) ^ 2) ≤
+          PrimeGrid.F d (↑i) w / ↑(d i) ^ 2
+@PrimeGrid.conditional_M : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    StrictMono d →
+      ∀ (i : Fin n) (w : PrimeGrid.Sample d), PrimeGrid.avg i (PrimeGrid.M d (↑i + 1)) w = PrimeGrid.M d (↑i) w
+@PrimeGrid.test_avg : ∀ {n : ℕ} {d : Fin n → ℕ} (i : Fin n) [NeZero (d i)] {g : PrimeGrid.Sample d → ℝ},
+  PrimeGrid.Known (↑i) g →
+    ∀ (f : PrimeGrid.Sample d → ℝ),
+      (Finset.univ.expect fun w => g w * f w) = Finset.univ.expect fun w => g w * PrimeGrid.avg i f w
+@PrimeGrid.M_test : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    StrictMono d →
+      ∀ (i : Fin n) {g : PrimeGrid.Sample d → ℝ},
+        PrimeGrid.Known (↑i) g →
+          (Finset.univ.expect fun w => g w * PrimeGrid.M d (↑i + 1) w) =
+            Finset.univ.expect fun w => g w * PrimeGrid.M d (↑i) w
+@PrimeGrid.martingale : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    StrictMono d → MeasureTheory.Martingale (PrimeGrid.M d) (PrimeGrid.filtration d) (PrimeGrid.law d)
+@PrimeGrid.expect_M : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) → StrictMono d → ∀ (j : ℕ), (Finset.univ.expect fun w => PrimeGrid.M d j w) = 1
+@PrimeGrid.expect_F : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    StrictMono d → ∀ (j : ℕ), (Finset.univ.expect fun w => PrimeGrid.F d j w) = PrimeGrid.V d j * (1 + PrimeGrid.b d j)
+@PrimeGrid.integral_F : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    StrictMono d →
+      ∀ (j : ℕ),
+        ∫ (w : PrimeGrid.Sample d), PrimeGrid.F d j w ∂PrimeGrid.law d = PrimeGrid.V d j * (1 + PrimeGrid.b d j)
+@PrimeGrid.D : {n : ℕ} → (d : Fin n → ℕ) → ℕ → PrimeGrid.Sample d → ℝ
+@PrimeGrid.D_zero : ∀ {n : ℕ} (d : Fin n → ℕ) (w : PrimeGrid.Sample d), PrimeGrid.D d 0 w = 0
+@PrimeGrid.D_known : ∀ {n : ℕ} (d : Fin n → ℕ) (j : ℕ), PrimeGrid.Known j (PrimeGrid.D d j)
+@PrimeGrid.D_test : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    StrictMono d →
+      ∀ (i : Fin n) {g : PrimeGrid.Sample d → ℝ},
+        PrimeGrid.Known (↑i) g →
+          (Finset.univ.expect fun w => g w * (PrimeGrid.D d (↑i + 1) w - PrimeGrid.D d (↑i) w)) = 0
+@PrimeGrid.delta_bound : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    StrictMono d →
+      ∀ (i : Fin n) (w : PrimeGrid.Sample d),
+        PrimeGrid.avg i (fun v => (PrimeGrid.D d (↑i + 1) v - PrimeGrid.D d (↑i) v) ^ 2) w ≤
+          PrimeGrid.F d (↑i) w / (↑(d i) ^ 2 * PrimeGrid.V d (↑i + 1) ^ 2)
+@PrimeGrid.second_step : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    StrictMono d →
+      ∀ (i : Fin n),
+        (Finset.univ.expect fun w => PrimeGrid.D d (↑i + 1) w ^ 2) =
+          (Finset.univ.expect fun w => PrimeGrid.D d (↑i) w ^ 2) +
+            Finset.univ.expect fun w => (PrimeGrid.D d (↑i + 1) w - PrimeGrid.D d (↑i) w) ^ 2
+@PrimeGrid.orthogonal : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    StrictMono d →
+      ∀ {i k : Fin n},
+        i < k →
+          (Finset.univ.expect fun w =>
+              (PrimeGrid.M d (↑i + 1) w - PrimeGrid.M d (↑i) w) * (PrimeGrid.M d (↑k + 1) w - PrimeGrid.M d (↑k) w)) =
+            0
+@PrimeGrid.second_sum : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    StrictMono d →
+      ∀ {j : ℕ},
+        j ≤ n →
+          (Finset.univ.expect fun w => PrimeGrid.D d j w ^ 2) =
+            ∑ i ∈ PrimeGrid.past n j, Finset.univ.expect fun w => (PrimeGrid.D d (↑i + 1) w - PrimeGrid.D d (↑i) w) ^ 2
+@PrimeGrid.second_chain : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    StrictMono d →
+      have s := ∑ i, (Finset.univ.expect fun w => PrimeGrid.F d (↑i) w) / (↑(d i) ^ 2 * PrimeGrid.V d (↑i + 1) ^ 2);
+      have t := ∑ i, (1 + PrimeGrid.b d ↑i) / (↑(d i) * (↑(d i) - 1) * PrimeGrid.V d (↑i + 1));
+      (Finset.univ.expect fun w => |PrimeGrid.M d n w - 1| ^ 2) ≤ s ∧
+        s = t ∧ t ≤ (1 + PrimeGrid.b d n) * PrimeGrid.A d n
+@PrimeGrid.second_moment : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    StrictMono d → (Finset.univ.expect fun w => PrimeGrid.D d n w ^ 2) ≤ (1 + PrimeGrid.b d n) * PrimeGrid.A d n
+PrimeGrid.le_peak : ∀ (f : ℕ → ℝ) {j k : ℕ}, k ≤ j → f k ≤ PrimeGrid.peak f j
+PrimeGrid.peak_le : ∀ (f : ℕ → ℝ) {j : ℕ} {r : ℝ}, (∀ k ≤ j, f k ≤ r) → PrimeGrid.peak f j ≤ r
+PrimeGrid.peak_zero : ∀ (f : ℕ → ℝ), PrimeGrid.peak f 0 = f 0
+PrimeGrid.peak_step : ∀ (f : ℕ → ℝ) (j : ℕ), PrimeGrid.peak f (j + 1) = max (f (j + 1)) (PrimeGrid.peak f j)
+@PrimeGrid.recordAbs : {n : ℕ} → (d : Fin n → ℕ) → ℕ → PrimeGrid.Sample d → ℝ
+@PrimeGrid.record_known : ∀ {n : ℕ} (d : Fin n → ℕ) (j : ℕ), PrimeGrid.Known j (PrimeGrid.recordAbs d j)
+@PrimeGrid.record_nonneg : ∀ {n : ℕ} (d : Fin n → ℕ) (j : ℕ) (w : PrimeGrid.Sample d), 0 ≤ PrimeGrid.recordAbs d j w
+@PrimeGrid.doob_L2 : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    StrictMono d →
+      (Finset.univ.expect fun w => PrimeGrid.recordAbs d n w ^ 2) ≤
+        4 * Finset.univ.expect fun w => PrimeGrid.D d n w ^ 2
+@PrimeGrid.maxErr_pointwise : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    ∀ (w : PrimeGrid.Sample d), PrimeGrid.maxErr d w ≤ 2 * PrimeGrid.recordAbs d n w ^ 2 + 2 * PrimeGrid.b d n ^ 2
+@PrimeGrid.finite_maximal : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    StrictMono d →
+      ∫ (w : PrimeGrid.Sample d), PrimeGrid.maxErr d w ∂PrimeGrid.law d ≤
+        8 * (1 + PrimeGrid.b d n) * PrimeGrid.A d n + 2 * PrimeGrid.b d n ^ 2
+@PrimeGrid.finite_probability : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) → MeasureTheory.IsProbabilityMeasure (PrimeGrid.law d)
+@PrimeGrid.finite_uniform : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    ∀ (i : Fin n), MeasureTheory.Measure.map (fun w => w i) (PrimeGrid.law d) = PrimeGrid.digit (d i)
+@PrimeGrid.finite_independence : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) → ProbabilityTheory.iIndepFun (fun i w => w i) (PrimeGrid.law d)
+@PrimeGrid.initial : ∀ {n : ℕ} (d : Fin n → ℕ) (w : PrimeGrid.Sample d),
+  PrimeGrid.F d 0 w = 1 ∧ PrimeGrid.V d 0 = 1 ∧ PrimeGrid.b d 0 = 0 ∧ PrimeGrid.A d 0 = 0
+@PrimeGrid.F_integrable : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) → ∀ (j : ℕ), MeasureTheory.Integrable (PrimeGrid.F d j) (PrimeGrid.law d)
+@PrimeGrid.X_integrable : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) → ∀ (j : ℕ), MeasureTheory.Integrable (PrimeGrid.X d j) (PrimeGrid.law d)
+@PrimeGrid.M_memLp : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) → ∀ (j : ℕ), MeasureTheory.MemLp (PrimeGrid.M d j) 2 (PrimeGrid.law d)
+@PrimeGrid.history_frozen : ∀ {n : ℕ} (d : Fin n → ℕ) {j : ℕ}, n ≤ j → ↑(PrimeGrid.filtration d) j = ⊤
+@PrimeGrid.known_avg : ∀ {n : ℕ} {d : Fin n → ℕ} (i : Fin n) {f : PrimeGrid.Sample d → ℝ},
+  PrimeGrid.Known (↑i + 1) f → PrimeGrid.Known (↑i) (PrimeGrid.avg i f)
+@PrimeGrid.condExp_eq_avg : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    ∀ (i : Fin n) {f : PrimeGrid.Sample d → ℝ},
+      PrimeGrid.Known (↑i + 1) f →
+        (PrimeGrid.law d)[f | ↑(PrimeGrid.filtration d) ↑i] =ᵐ[PrimeGrid.law d] PrimeGrid.avg i f
+@PrimeGrid.condExp_F : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    StrictMono d →
+      ∀ (i : Fin n),
+        (PrimeGrid.law d)[PrimeGrid.F d (↑i + 1) | ↑(PrimeGrid.filtration d) ↑i] =ᵐ[PrimeGrid.law d] fun w =>
+          PrimeGrid.factor (d i) * PrimeGrid.F d (↑i) w + 1 / (2 * ↑(d i) ^ 2)
+@PrimeGrid.condExp_centered_sq : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    StrictMono d →
+      ∀ (i : Fin n),
+        (PrimeGrid.law d)[fun w => (PrimeGrid.F d (↑i + 1) w - PrimeGrid.avg i (PrimeGrid.F d (↑i + 1)) w) ^ 2 |
+            ↑(PrimeGrid.filtration d) ↑i] ≤ᵐ[PrimeGrid.law d]
+          fun w => PrimeGrid.F d (↑i) w / ↑(d i) ^ 2
+@PrimeGrid.condExp_variance : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    StrictMono d →
+      ∀ (i : Fin n),
+        (PrimeGrid.law d)[fun w =>
+            (PrimeGrid.F d (↑i + 1) w - (PrimeGrid.law d)[PrimeGrid.F d (↑i + 1) | ↑(PrimeGrid.filtration d) ↑i] w) ^
+              2 |
+            ↑(PrimeGrid.filtration d) ↑i] ≤ᵐ[PrimeGrid.law d]
+          fun w => PrimeGrid.F d (↑i) w / ↑(d i) ^ 2
+@PrimeGrid.finite_maximal_pi : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    StrictMono d →
+      (∫ (w : PrimeGrid.Sample d),
+          (Finset.range (n + 1)).sup' ⋯ fun j =>
+            |MeasureTheory.volume.real (PrimeGrid.U d j w) / PrimeGrid.V d j - 1| ^
+              2 ∂MeasureTheory.Measure.pi fun i => ProbabilityTheory.uniformOn Set.univ) ≤
+        8 * (1 + PrimeGrid.b d n) * PrimeGrid.A d n + 2 * PrimeGrid.b d n ^ 2
+PrimeGrid.empty_horizon : ∀ (d : Fin 0 → ℕ),
+  ∫ (w : PrimeGrid.Sample d), PrimeGrid.maxErr d w ∂PrimeGrid.law d = 0 ∧
+    8 * (1 + PrimeGrid.b d 0) * PrimeGrid.A d 0 + 2 * PrimeGrid.b d 0 ^ 2 = 0
+PrimeGrid.primes : ℕ → ℕ → Finset ℕ
+@PrimeGrid.mem_primes : ∀ {q r p : ℕ}, p ∈ PrimeGrid.primes q r ↔ q < p ∧ p ≤ r ∧ Nat.Prime p
+PrimeGrid.P : ℕ → ℝ
+PrimeGrid.VP : ℕ → ℕ → ℝ
+PrimeGrid.P_pos : ∀ (n : ℕ), 0 < PrimeGrid.P n
+PrimeGrid.VP_pos : ∀ (q r : ℕ), 0 < PrimeGrid.VP q r
+@PrimeGrid.VP_eq : ∀ {q r : ℕ}, q ≤ r → PrimeGrid.VP q r = PrimeGrid.P r / PrimeGrid.P q
+PrimeGrid.VP_le_one : ∀ (q r : ℕ), PrimeGrid.VP q r ≤ 1
+PrimeGrid.prime_sum_step : ∀ (f : ℕ → ℝ) (n : ℕ),
+  ∑ p ∈ (n + 1).primesLE, f p = ∑ p ∈ n.primesLE, f p + if Nat.Prime (n + 1) then f (n + 1) else 0
+PrimeGrid.weight : ℕ → ℝ
+PrimeGrid.W : ℕ → ℝ
+@PrimeGrid.weight_tail : ∀ {q r : ℕ},
+  1 ≤ q → q ≤ r → ∑ p ∈ PrimeGrid.primes q r, PrimeGrid.weight p ≤ 2 * Real.log 4 / ↑q
+@PrimeGrid.W_bound : ∀ {n : ℕ}, 1 ≤ n → PrimeGrid.W n ≤ 2 * Real.log 4
+PrimeGrid.log_factorial_sum : ∀ (n : ℕ),
+  Real.log ↑n.factorial = ∑ p ∈ n.primesLE, ↑(n.factorial.factorization p) * Real.log ↑p
+PrimeGrid.cost : ℕ → ℝ
+PrimeGrid.S : ℕ → ℝ
+PrimeGrid.E : ℕ → ℝ
+PrimeGrid.B : ℝ
+PrimeGrid.B_pos : 0 < PrimeGrid.B
+@PrimeGrid.first_mertens : ∀ {n : ℕ}, 1 ≤ n → |PrimeGrid.E n| ≤ PrimeGrid.B
+@PrimeGrid.log_nat_pos : ∀ {n : ℕ}, 2 ≤ n → 0 < Real.log ↑n
+PrimeGrid.log_nat_top : Filter.Tendsto (fun n => Real.log ↑n) Filter.atTop Filter.atTop
+PrimeGrid.L : ℕ → ℝ
+@PrimeGrid.L_pos : ∀ {n : ℕ}, 2 ≤ n → 0 < PrimeGrid.L n
+PrimeGrid.mertens : ∃ c, 0 < c ∧ Filter.Tendsto PrimeGrid.L Filter.atTop (nhds c)
+PrimeGrid.AP : ℕ → ℕ → ℝ
+PrimeGrid.bP : ℕ → ℕ → ℝ
+PrimeGrid.scale : ℕ → ℝ
+PrimeGrid.K : ℝ
+PrimeGrid.C : ℝ
+PrimeGrid.K_pos : 0 < PrimeGrid.K
+PrimeGrid.C_pos : 0 < PrimeGrid.C
+@PrimeGrid.scale_pos : ∀ {q : ℕ}, 2 ≤ q → 0 < PrimeGrid.scale q
+PrimeGrid.bP_nonneg : ∀ (q r : ℕ), 0 ≤ PrimeGrid.bP q r
+PrimeGrid.bP_le : ∀ (q r : ℕ), PrimeGrid.bP q r ≤ PrimeGrid.AP q r / 2
+@PrimeGrid.VP_ratio : ∀ {q r : ℕ},
+  2 ≤ q → q ≤ r → PrimeGrid.VP q r / (Real.log ↑q / Real.log ↑r) = PrimeGrid.L r / PrimeGrid.L q
+PrimeGrid.ratio_bound : ∀ᶠ (q : ℕ) in Filter.atTop, ∀ p ≥ q, PrimeGrid.L q ≤ 4 * PrimeGrid.L p
+PrimeGrid.AP_bound : ∀ᶠ (q : ℕ) in Filter.atTop, ∀ r ≥ q, PrimeGrid.AP q r ≤ PrimeGrid.K / PrimeGrid.scale q
+PrimeGrid.arithmetic_bound : ∃ k,
+  0 < k ∧
+    ∃ N, 2 ≤ N ∧ ∀ q ≥ N, ∀ r ≥ q, PrimeGrid.bP q r ≤ PrimeGrid.AP q r / 2 ∧ PrimeGrid.AP q r ≤ k / (↑q * Real.log ↑q)
+PrimeGrid.scale_ge : ∀ᶠ (q : ℕ) in Filter.atTop, ↑q ≤ PrimeGrid.scale q
+PrimeGrid.rhs_bound : ∀ᶠ (q : ℕ) in Filter.atTop,
+  ∀ r ≥ q, 8 * (1 + PrimeGrid.bP q r) * PrimeGrid.AP q r + 2 * PrimeGrid.bP q r ^ 2 ≤ PrimeGrid.C / PrimeGrid.scale q
+PrimeGrid.Ω : Type
+PrimeGrid.marginal : (p : Nat.Primes) → MeasureTheory.Measure (Fin ↑p)
+PrimeGrid.marginal_prob : ∀ (p : Nat.Primes), MeasureTheory.IsProbabilityMeasure (PrimeGrid.marginal p)
+PrimeGrid.μ : MeasureTheory.Measure PrimeGrid.Ω
+PrimeGrid.prime_probability : MeasureTheory.IsProbabilityMeasure PrimeGrid.μ
+PrimeGrid.uniform_digit : ∀ (p : Nat.Primes), MeasureTheory.Measure.map (fun w => w p) PrimeGrid.μ = PrimeGrid.digit ↑p
+PrimeGrid.independent_digits : ProbabilityTheory.iIndepFun (fun p w => w p) PrimeGrid.μ
+@PrimeGrid.projection_law : ∀ {n : ℕ} (f : Fin n → Nat.Primes),
+  Function.Injective f → MeasureTheory.Measure.map (fun w i => w (f i)) PrimeGrid.μ = PrimeGrid.law fun i => ↑(f i)
+PrimeGrid.numerator : PrimeGrid.Ω → ℕ → ℕ
+PrimeGrid.UP : ℕ → ℕ → PrimeGrid.Ω → Set ℝ
+PrimeGrid.FP : ℕ → ℕ → PrimeGrid.Ω → ℝ
+PrimeGrid.UP_finite : ∀ (q r : ℕ) (w : PrimeGrid.Ω), MeasureTheory.volume (PrimeGrid.UP q r w) ≠ ⊤
+PrimeGrid.UP_measurable : ∀ (q r : ℕ) (w : PrimeGrid.Ω), MeasurableSet (PrimeGrid.UP q r w)
+@PrimeGrid.FP_mono : ∀ {q q' : ℕ}, q ≤ q' → ∀ (r : ℕ) (w : PrimeGrid.Ω), PrimeGrid.FP q r w ≤ PrimeGrid.FP q' r w
+PrimeGrid.FP_nonneg : ∀ (q r : ℕ) (w : PrimeGrid.Ω), 0 ≤ PrimeGrid.FP q r w
+PrimeGrid.FP_le_one : ∀ (q r : ℕ) (w : PrimeGrid.Ω), PrimeGrid.FP q r w ≤ 1
+@PrimeGrid.primes_empty : ∀ {q r : ℕ}, r ≤ q → PrimeGrid.primes q r = ∅
+@PrimeGrid.FP_empty : ∀ {q r : ℕ}, r ≤ q → ∀ (w : PrimeGrid.Ω), PrimeGrid.FP q r w = 1
+@PrimeGrid.VP_empty : ∀ {q r : ℕ}, r ≤ q → PrimeGrid.VP q r = 1
+PrimeGrid.len : ℕ → ℕ → ℕ
+PrimeGrid.enum : (q t : ℕ) → Fin (PrimeGrid.len q t) ↪o ℕ
+@PrimeGrid.enum_mem : ∀ {q t : ℕ} (i : Fin (PrimeGrid.len q t)), (PrimeGrid.enum q t) i ∈ PrimeGrid.primes q t
+@PrimeGrid.enum_ge : ∀ {q t : ℕ} (i : Fin (PrimeGrid.len q t)), 2 ≤ (PrimeGrid.enum q t) i
+PrimeGrid.idx : (q t : ℕ) → Fin (PrimeGrid.len q t) → Nat.Primes
+PrimeGrid.project : (q t : ℕ) → PrimeGrid.Ω → PrimeGrid.Sample ⇑(PrimeGrid.enum q t)
+PrimeGrid.project_meas : ∀ (q t : ℕ), Measurable (PrimeGrid.project q t)
+PrimeGrid.project_law : ∀ (q t : ℕ),
+  MeasureTheory.Measure.map (PrimeGrid.project q t) PrimeGrid.μ = PrimeGrid.law ⇑(PrimeGrid.enum q t)
+@PrimeGrid.enum_surj : ∀ {q t p : ℕ}, p ∈ PrimeGrid.primes q t → ∃ i, (PrimeGrid.enum q t) i = p
+@PrimeGrid.image_past : ∀ {q t : ℕ} (i : Fin (PrimeGrid.len q t)),
+  Finset.image (⇑(PrimeGrid.enum q t)) (PrimeGrid.past (PrimeGrid.len q t) (↑i + 1)) =
+    PrimeGrid.primes q ((PrimeGrid.enum q t) i)
+PrimeGrid.prefix_exists : ∀ (q : ℕ) {r t : ℕ},
+  r ≤ t →
+    ∃ j ≤ PrimeGrid.len q t,
+      Finset.image (⇑(PrimeGrid.enum q t)) (PrimeGrid.past (PrimeGrid.len q t) j) = PrimeGrid.primes q r
+@PrimeGrid.V_prefix : ∀ {q t r j : ℕ},
+  Finset.image (⇑(PrimeGrid.enum q t)) (PrimeGrid.past (PrimeGrid.len q t) j) = PrimeGrid.primes q r →
+    PrimeGrid.V (⇑(PrimeGrid.enum q t)) j = PrimeGrid.VP q r
+@PrimeGrid.U_prefix : ∀ {q t r j : ℕ},
+  Finset.image (⇑(PrimeGrid.enum q t)) (PrimeGrid.past (PrimeGrid.len q t) j) = PrimeGrid.primes q r →
+    ∀ (w : PrimeGrid.Ω), PrimeGrid.U (⇑(PrimeGrid.enum q t)) j (PrimeGrid.project q t w) = PrimeGrid.UP q r w
+@PrimeGrid.F_prefix : ∀ {q t r j : ℕ},
+  Finset.image (⇑(PrimeGrid.enum q t)) (PrimeGrid.past (PrimeGrid.len q t) j) = PrimeGrid.primes q r →
+    ∀ (w : PrimeGrid.Ω), PrimeGrid.F (⇑(PrimeGrid.enum q t)) j (PrimeGrid.project q t w) = PrimeGrid.FP q r w
+PrimeGrid.FP_meas : ∀ (q r : ℕ), Measurable (PrimeGrid.FP q r)
+PrimeGrid.A_project : ∀ (q t : ℕ), PrimeGrid.A (⇑(PrimeGrid.enum q t)) (PrimeGrid.len q t) = PrimeGrid.AP q t
+PrimeGrid.b_project : ∀ (q t : ℕ), PrimeGrid.b (⇑(PrimeGrid.enum q t)) (PrimeGrid.len q t) = PrimeGrid.bP q t
+PrimeGrid.ratio : ℕ → ℕ → PrimeGrid.Ω → ℝ
+PrimeGrid.loss : ℕ → ℕ → PrimeGrid.Ω → ENNReal
+PrimeGrid.supLoss : ℕ → PrimeGrid.Ω → ENNReal
+PrimeGrid.partialLoss : ℕ → ℕ → PrimeGrid.Ω → ENNReal
+PrimeGrid.measurable_loss : ∀ (q r : ℕ), Measurable (PrimeGrid.loss q r)
+PrimeGrid.measurable_supLoss : ∀ (q : ℕ), Measurable (PrimeGrid.supLoss q)
+PrimeGrid.measurable_partial : ∀ (q t : ℕ), Measurable (PrimeGrid.partialLoss q t)
+PrimeGrid.partial_mono : ∀ (q : ℕ), Monotone (PrimeGrid.partialLoss q)
+PrimeGrid.partial_sup : ∀ (q : ℕ) (w : PrimeGrid.Ω), PrimeGrid.supLoss q w = ⨆ t, PrimeGrid.partialLoss q t w
+@PrimeGrid.maxErr_nn : ∀ {n : ℕ} (d : Fin n → ℕ) (w : PrimeGrid.Sample d), 0 ≤ PrimeGrid.maxErr d w
+PrimeGrid.partial_le : ∀ (q t : ℕ) (w : PrimeGrid.Ω),
+  PrimeGrid.partialLoss q t w ≤
+    ENNReal.ofReal (PrimeGrid.maxErr (⇑(PrimeGrid.enum q (q + t))) (PrimeGrid.project q (q + t) w))
+PrimeGrid.partial_expect : ∀ (q t : ℕ),
+  ∫⁻ (w : PrimeGrid.Ω), PrimeGrid.partialLoss q t w ∂PrimeGrid.μ ≤
+    ENNReal.ofReal (8 * (1 + PrimeGrid.bP q (q + t)) * PrimeGrid.AP q (q + t) + 2 * PrimeGrid.bP q (q + t) ^ 2)
+PrimeGrid.maximal_eventually : ∀ᶠ (q : ℕ) in Filter.atTop,
+  ∫⁻ (w : PrimeGrid.Ω), PrimeGrid.supLoss q w ∂PrimeGrid.μ ≤ ENNReal.ofReal (PrimeGrid.C / PrimeGrid.scale q)
+PrimeGrid.prime_maximal : ∃ c,
+  0 < c ∧
+    ∃ N,
+      2 ≤ N ∧
+        ∀ q ≥ N,
+          ∫⁻ (w : PrimeGrid.Ω),
+              ⨆ r, ⨆ (_ : q ≤ r), ENNReal.ofReal (|PrimeGrid.FP q r w / PrimeGrid.VP q r - 1| ^ 2) ∂PrimeGrid.μ ≤
+            ENNReal.ofReal (c / (↑q * Real.log ↑q))
+PrimeGrid.maximal_finite : ∀ᶠ (q : ℕ) in Filter.atTop,
+  (∀ᵐ (w : PrimeGrid.Ω) ∂PrimeGrid.μ, PrimeGrid.supLoss q w < ⊤) ∧
+    MeasureTheory.Integrable (fun w => (PrimeGrid.supLoss q w).toReal) PrimeGrid.μ
+PrimeGrid.dyadic_top : Filter.Tendsto (fun m => 2 ^ m) Filter.atTop Filter.atTop
+PrimeGrid.bad : ℝ → ℕ → Set PrimeGrid.Ω
+@PrimeGrid.markov_dyadic : ∀ {ε : ℝ},
+  0 < ε →
+    ∀ᶠ (m : ℕ) in Filter.atTop,
+      PrimeGrid.μ (PrimeGrid.bad ε m) ≤ ENNReal.ofReal (PrimeGrid.C / PrimeGrid.scale (2 ^ m)) / ENNReal.ofReal (ε ^ 2)
+PrimeGrid.dyadic_ae : ∀ᵐ (w : PrimeGrid.Ω) ∂PrimeGrid.μ,
+  ∀ (ε : ℝ), 0 < ε → ∀ᶠ (m : ℕ) in Filter.atTop, ∀ (r : ℕ), |PrimeGrid.ratio (2 ^ m) r w - 1| < ε
+@PrimeGrid.VP_chain : ∀ {a q r : ℕ}, a ≤ q → q ≤ r → PrimeGrid.VP a q * PrimeGrid.VP q r = PrimeGrid.VP a r
+@PrimeGrid.VP_mono : ∀ {a q : ℕ}, a ≤ q → ∀ (r : ℕ), PrimeGrid.VP a r ≤ PrimeGrid.VP q r
+PrimeGrid.VP_anti : ∀ (a : ℕ) {q b : ℕ}, q ≤ b → PrimeGrid.VP a b ≤ PrimeGrid.VP a q
+@PrimeGrid.sandwich : ∀ {a q b r : ℕ},
+  a ≤ q →
+    q ≤ b →
+      q ≤ r →
+        ∀ (w : PrimeGrid.Ω),
+          PrimeGrid.ratio a r w * PrimeGrid.VP a b ≤ PrimeGrid.ratio q r w ∧
+            PrimeGrid.ratio q r w ≤ PrimeGrid.ratio b r w / PrimeGrid.VP a b
+PrimeGrid.block : ℕ → ℝ
+PrimeGrid.block_tendsto : Filter.Tendsto PrimeGrid.block Filter.atTop (nhds 1)
+PrimeGrid.UniformNat : (ℕ → ℕ → ℝ) → Prop
+PrimeGrid.interpolate : ∀ (w : PrimeGrid.Ω),
+  (∀ (ε : ℝ), 0 < ε → ∀ᶠ (m : ℕ) in Filter.atTop, ∀ (r : ℕ), |PrimeGrid.ratio (2 ^ m) r w - 1| < ε) →
+    PrimeGrid.UniformNat fun q r => PrimeGrid.ratio q r w
+PrimeGrid.product_asymptotic : ∀ᵐ (w : PrimeGrid.Ω) ∂PrimeGrid.μ,
+  ∀ (ε : ℝ), 0 < ε → ∃ N, 2 ≤ N ∧ ∀ (q r : ℕ), N ≤ q → q ≤ r → |PrimeGrid.FP q r w / PrimeGrid.VP q r - 1| < ε
+@PrimeGrid.UniformTail : {α : Type} → [LinearOrder α] → (α → α → ℝ) → Prop
+@PrimeGrid.uniform_mul : ∀ {α : Type} [inst : LinearOrder α] {f g : α → α → ℝ},
+  PrimeGrid.UniformTail f → PrimeGrid.UniformTail g → PrimeGrid.UniformTail fun q r => f q r * g q r
+@PrimeGrid.uniform_ratio : ∀ {α : Type} [inst : LinearOrder α] [Nonempty α] {f : α → ℝ} {c : ℝ},
+  0 < c → Filter.Tendsto f Filter.atTop (nhds c) → PrimeGrid.UniformTail fun q r => f r / f q
+PrimeGrid.uniformNat_iff : ∀ (f : ℕ → ℕ → ℝ), PrimeGrid.UniformNat f ↔ PrimeGrid.UniformTail f
+PrimeGrid.VP_log_uniform : PrimeGrid.UniformTail fun q r => PrimeGrid.VP q r / (Real.log ↑q / Real.log ↑r)
+@PrimeGrid.log_of_product : ∀ {w : PrimeGrid.Ω},
+  (PrimeGrid.UniformNat fun q r => PrimeGrid.ratio q r w) →
+    PrimeGrid.UniformNat fun q r => PrimeGrid.FP q r w / (Real.log ↑q / Real.log ↑r)
+PrimeGrid.log_asymptotic : ∀ᵐ (w : PrimeGrid.Ω) ∂PrimeGrid.μ,
+  ∀ (ε : ℝ),
+    0 < ε → ∃ N, 2 ≤ N ∧ ∀ (q r : ℕ), N ≤ q → q ≤ r → |PrimeGrid.FP q r w / (Real.log ↑q / Real.log ↑r) - 1| < ε
+PrimeGrid.realPrimes : ℝ → ℝ → Finset ℕ
+@PrimeGrid.mem_realPrimes : ∀ {q r : ℝ} {p : ℕ}, p ∈ PrimeGrid.realPrimes q r ↔ q < ↑p ∧ ↑p ≤ r ∧ Nat.Prime p
+PrimeGrid.realU : ℝ → ℝ → PrimeGrid.Ω → Set ℝ
+PrimeGrid.realF : ℝ → ℝ → PrimeGrid.Ω → ℝ
+PrimeGrid.realV : ℝ → ℝ → ℝ
+PrimeGrid.realU_finite : ∀ (q r : ℝ) (w : PrimeGrid.Ω), MeasureTheory.volume (PrimeGrid.realU q r w) ≠ ⊤
+PrimeGrid.realV_pos : ∀ (q r : ℝ), 0 < PrimeGrid.realV q r
+@PrimeGrid.floor_primes : ∀ {q r : ℝ}, 0 ≤ q → 0 ≤ r → PrimeGrid.realPrimes q r = PrimeGrid.primes ⌊q⌋₊ ⌊r⌋₊
+@PrimeGrid.floor_U : ∀ {q r : ℝ}, 0 ≤ q → 0 ≤ r → ∀ (w : PrimeGrid.Ω), PrimeGrid.realU q r w = PrimeGrid.UP ⌊q⌋₊ ⌊r⌋₊ w
+@PrimeGrid.floor_F : ∀ {q r : ℝ}, 0 ≤ q → 0 ≤ r → ∀ (w : PrimeGrid.Ω), PrimeGrid.realF q r w = PrimeGrid.FP ⌊q⌋₊ ⌊r⌋₊ w
+@PrimeGrid.floor_V : ∀ {q r : ℝ}, 0 ≤ q → 0 ≤ r → PrimeGrid.realV q r = PrimeGrid.VP ⌊q⌋₊ ⌊r⌋₊
+@PrimeGrid.floor_ge_two : ∀ {q : ℝ}, 2 ≤ q → 2 ≤ ⌊q⌋₊
+@PrimeGrid.twice_floor : ∀ {q : ℝ}, 2 ≤ q → q ≤ 2 * ↑⌊q⌋₊
+@PrimeGrid.log_floor_bound : ∀ {q : ℝ}, 2 ≤ q → Real.log q ≤ Real.log 2 + Real.log ↑⌊q⌋₊
+PrimeGrid.logCorrection : ℝ → ℝ
+PrimeGrid.log_floor_limit : Filter.Tendsto PrimeGrid.logCorrection Filter.atTop (nhds 1)
+PrimeGrid.log_floor_uniform : PrimeGrid.UniformTail fun q r =>
+  Real.log ↑⌊q⌋₊ / Real.log ↑⌊r⌋₊ / (Real.log q / Real.log r)
+PrimeGrid.UniformReal : (ℝ → ℝ → ℝ) → Prop
+@PrimeGrid.floor_transfer : ∀ {f : ℕ → ℕ → ℝ}, PrimeGrid.UniformNat f → PrimeGrid.UniformTail fun q r => f ⌊q⌋₊ ⌊r⌋₊
+@PrimeGrid.real_product_of_nat : ∀ {w : PrimeGrid.Ω},
+  (PrimeGrid.UniformNat fun q r => PrimeGrid.ratio q r w) →
+    PrimeGrid.UniformReal fun q r => PrimeGrid.realF q r w / PrimeGrid.realV q r
+@PrimeGrid.real_log_of_nat : ∀ {w : PrimeGrid.Ω},
+  (PrimeGrid.UniformNat fun q r => PrimeGrid.FP q r w / (Real.log ↑q / Real.log ↑r)) →
+    PrimeGrid.UniformReal fun q r => PrimeGrid.realF q r w / (Real.log q / Real.log r)
+PrimeGrid.real_product_asymptotic : ∀ᵐ (w : PrimeGrid.Ω) ∂PrimeGrid.μ,
+  ∀ (ε : ℝ), 0 < ε → ∃ N, 2 ≤ N ∧ ∀ (q r : ℝ), N ≤ q → q ≤ r → |PrimeGrid.realF q r w / PrimeGrid.realV q r - 1| < ε
+PrimeGrid.real_log_asymptotic : ∀ᵐ (w : PrimeGrid.Ω) ∂PrimeGrid.μ,
+  ∀ (ε : ℝ),
+    0 < ε → ∃ N, 2 ≤ N ∧ ∀ (q r : ℝ), N ≤ q → q ≤ r → |PrimeGrid.realF q r w / (Real.log q / Real.log r) - 1| < ε
+PrimeGrid.realSupLoss : ℝ → PrimeGrid.Ω → ENNReal
+@PrimeGrid.floor_sup : ∀ {q : ℝ}, 0 ≤ q → PrimeGrid.realSupLoss q = PrimeGrid.supLoss ⌊q⌋₊
+@PrimeGrid.realSup_meas : ∀ {q : ℝ}, 0 ≤ q → Measurable (PrimeGrid.realSupLoss q)
+@PrimeGrid.scale_floor : ∀ {q : ℝ}, 2 ≤ q → q * Real.log q ≤ 4 * PrimeGrid.scale ⌊q⌋₊
+PrimeGrid.real_maximal : ∃ c,
+  0 < c ∧
+    ∃ N,
+      2 ≤ N ∧
+        ∀ q ≥ N, ∫⁻ (w : PrimeGrid.Ω), PrimeGrid.realSupLoss q w ∂PrimeGrid.μ ≤ ENNReal.ofReal (c / (q * Real.log q))
+PrimeGrid.joint_asymptotics : ∀ᵐ (w : PrimeGrid.Ω) ∂PrimeGrid.μ,
+  (PrimeGrid.UniformNat fun q r => PrimeGrid.FP q r w / PrimeGrid.VP q r) ∧
+    (PrimeGrid.UniformNat fun q r => PrimeGrid.FP q r w / (Real.log ↑q / Real.log ↑r)) ∧
+      (PrimeGrid.UniformReal fun q r => PrimeGrid.realF q r w / PrimeGrid.realV q r) ∧
+        PrimeGrid.UniformReal fun q r => PrimeGrid.realF q r w / (Real.log q / Real.log r)

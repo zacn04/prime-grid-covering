@@ -1,0 +1,1517 @@
+def PrimeGrid.cell : ℕ → ℕ → Set ℝ :=
+fun d a => Set.Icc ((↑a - 1 / 2) / ↑d) ((↑a + 1 / 2) / ↑d) ∩ Set.Icc 0 1
+def PrimeGrid.hit : Set ℝ → ℕ → ℕ → ℝ :=
+fun U d a => MeasureTheory.volume.real (U ∩ PrimeGrid.cell d a)
+@[reducible] def PrimeGrid.Sample : {n : ℕ} → (Fin n → ℕ) → Type :=
+fun {n} d => (i : Fin n) → Fin (d i)
+@[reducible] def PrimeGrid.digit : (p : ℕ) → MeasureTheory.Measure (Fin p) :=
+fun p => ProbabilityTheory.uniformOn Set.univ
+@[reducible] def PrimeGrid.law : {n : ℕ} → (d : Fin n → ℕ) → MeasureTheory.Measure (PrimeGrid.Sample d) :=
+fun {n} d => ProbabilityTheory.uniformOn Set.univ
+def PrimeGrid.past : (n : ℕ) → ℕ → Finset (Fin n) :=
+fun n j => {i | ↑i < j}
+def PrimeGrid.U : {n : ℕ} → (d : Fin n → ℕ) → ℕ → PrimeGrid.Sample d → Set ℝ :=
+fun {n} d j w => Set.Icc 0 1 \ ⋃ i ∈ PrimeGrid.past n j, PrimeGrid.cell (d i) ↑(w i)
+def PrimeGrid.F : {n : ℕ} → (d : Fin n → ℕ) → ℕ → PrimeGrid.Sample d → ℝ :=
+fun {n} d j w => MeasureTheory.volume.real (PrimeGrid.U d j w)
+def PrimeGrid.factor : ℕ → ℝ :=
+fun p => 1 - 1 / ↑p
+def PrimeGrid.V : {n : ℕ} → (Fin n → ℕ) → ℕ → ℝ :=
+fun {n} d j => ∏ i ∈ PrimeGrid.past n j, PrimeGrid.factor (d i)
+def PrimeGrid.b : {n : ℕ} → (Fin n → ℕ) → ℕ → ℝ :=
+fun {n} d j => ∑ i ∈ PrimeGrid.past n j, 1 / (2 * ↑(d i) ^ 2 * PrimeGrid.V d (↑i + 1))
+def PrimeGrid.A : {n : ℕ} → (Fin n → ℕ) → ℕ → ℝ :=
+fun {n} d j => ∑ i ∈ PrimeGrid.past n j, 1 / (↑(d i) * (↑(d i) - 1) * PrimeGrid.V d (↑i + 1))
+def PrimeGrid.X : {n : ℕ} → (d : Fin n → ℕ) → ℕ → PrimeGrid.Sample d → ℝ :=
+fun {n} d j w => PrimeGrid.F d j w / PrimeGrid.V d j
+def PrimeGrid.M : {n : ℕ} → (d : Fin n → ℕ) → ℕ → PrimeGrid.Sample d → ℝ :=
+fun {n} d j w => PrimeGrid.F d j w / PrimeGrid.V d j - PrimeGrid.b d j
+def PrimeGrid.D : {n : ℕ} → (d : Fin n → ℕ) → ℕ → PrimeGrid.Sample d → ℝ :=
+fun {n} d j w => PrimeGrid.M d j w - 1
+def PrimeGrid.err : {n : ℕ} → (d : Fin n → ℕ) → ℕ → PrimeGrid.Sample d → ℝ :=
+fun {n} d j w => |PrimeGrid.F d j w / PrimeGrid.V d j - 1| ^ 2
+def PrimeGrid.peak : (ℕ → ℝ) → ℕ → ℝ :=
+fun f j => (Finset.range (j + 1)).sup' ⋯ f
+def PrimeGrid.maxErr : {n : ℕ} → (d : Fin n → ℕ) → PrimeGrid.Sample d → ℝ :=
+fun {n} d w => PrimeGrid.peak (fun j => PrimeGrid.err d j w) n
+def PrimeGrid.Agree : {n : ℕ} → {d : Fin n → ℕ} → ℕ → PrimeGrid.Sample d → PrimeGrid.Sample d → Prop :=
+fun {n} {d} j w v => ∀ (i : Fin n), ↑i < j → w i = v i
+@[instance_reducible] def PrimeGrid.history : {n : ℕ} → (d : Fin n → ℕ) → ℕ → MeasurableSpace (PrimeGrid.Sample d) :=
+fun {n} d j =>
+  { MeasurableSet' := fun s => ∀ ⦃w v : PrimeGrid.Sample d⦄, PrimeGrid.Agree j w v → (w ∈ s ↔ v ∈ s),
+    measurableSet_empty := ⋯, measurableSet_compl := ⋯, measurableSet_iUnion := ⋯ }
+def PrimeGrid.avg : {n : ℕ} → {d : Fin n → ℕ} → Fin n → (PrimeGrid.Sample d → ℝ) → PrimeGrid.Sample d → ℝ :=
+fun {n} {d} i f w => Finset.univ.expect fun a => f (Function.update w i a)
+def PrimeGrid.primes : ℕ → ℕ → Finset ℕ :=
+fun q r => r.primesLE \ q.primesLE
+def PrimeGrid.P : ℕ → ℝ :=
+fun n => ∏ p ∈ n.primesLE, PrimeGrid.factor p
+def PrimeGrid.VP : ℕ → ℕ → ℝ :=
+fun q r => ∏ p ∈ PrimeGrid.primes q r, PrimeGrid.factor p
+def PrimeGrid.AP : ℕ → ℕ → ℝ :=
+fun q r => ∑ p ∈ PrimeGrid.primes q r, 1 / (↑p * (↑p - 1) * PrimeGrid.VP q p)
+def PrimeGrid.bP : ℕ → ℕ → ℝ :=
+fun q r => ∑ p ∈ PrimeGrid.primes q r, 1 / (2 * ↑p ^ 2 * PrimeGrid.VP q p)
+def PrimeGrid.L : ℕ → ℝ :=
+fun n => PrimeGrid.P n * Real.log ↑n
+@[reducible] def PrimeGrid.Ω : Type :=
+(p : Nat.Primes) → Fin ↑p
+@[reducible] def PrimeGrid.marginal : (p : Nat.Primes) → MeasureTheory.Measure (Fin ↑p) :=
+fun p => PrimeGrid.digit ↑p
+def PrimeGrid.μ : MeasureTheory.Measure PrimeGrid.Ω :=
+MeasureTheory.Measure.infinitePi PrimeGrid.marginal
+def PrimeGrid.numerator : PrimeGrid.Ω → ℕ → ℕ :=
+fun w p => if h : Nat.Prime p then ↑(w ⟨p, h⟩) else 0
+def PrimeGrid.UP : ℕ → ℕ → PrimeGrid.Ω → Set ℝ :=
+fun q r w => Set.Icc 0 1 \ ⋃ p ∈ PrimeGrid.primes q r, PrimeGrid.cell p (PrimeGrid.numerator w p)
+def PrimeGrid.FP : ℕ → ℕ → PrimeGrid.Ω → ℝ :=
+fun q r w => MeasureTheory.volume.real (PrimeGrid.UP q r w)
+def PrimeGrid.loss : ℕ → ℕ → PrimeGrid.Ω → ENNReal :=
+fun q r w => ENNReal.ofReal (|PrimeGrid.ratio q r w - 1| ^ 2)
+def PrimeGrid.supLoss : ℕ → PrimeGrid.Ω → ENNReal :=
+fun q w => ⨆ r, ⨆ (_ : q ≤ r), PrimeGrid.loss q r w
+def PrimeGrid.realPrimes : ℝ → ℝ → Finset ℕ :=
+fun q r => {p ∈ Finset.range (⌊r⌋₊ + 1) | q < ↑p ∧ ↑p ≤ r ∧ Nat.Prime p}
+def PrimeGrid.realU : ℝ → ℝ → PrimeGrid.Ω → Set ℝ :=
+fun q r w => Set.Icc 0 1 \ ⋃ p ∈ PrimeGrid.realPrimes q r, PrimeGrid.cell p (PrimeGrid.numerator w p)
+def PrimeGrid.realF : ℝ → ℝ → PrimeGrid.Ω → ℝ :=
+fun q r w => MeasureTheory.volume.real (PrimeGrid.realU q r w)
+def PrimeGrid.realV : ℝ → ℝ → ℝ :=
+fun q r => ∏ p ∈ PrimeGrid.realPrimes q r, PrimeGrid.factor p
+def PrimeGrid.realSupLoss : ℝ → PrimeGrid.Ω → ENNReal :=
+fun q w => ⨆ r, ⨆ (_ : q ≤ r), ENNReal.ofReal (|PrimeGrid.realF q r w / PrimeGrid.realV q r - 1| ^ 2)
+def PrimeGrid.UniformNat : (ℕ → ℕ → ℝ) → Prop :=
+fun f => ∀ (ε : ℝ), 0 < ε → ∃ N, 2 ≤ N ∧ ∀ (q r : ℕ), N ≤ q → q ≤ r → |f q r - 1| < ε
+def PrimeGrid.UniformReal : (ℝ → ℝ → ℝ) → Prop :=
+fun f => ∀ (ε : ℝ), 0 < ε → ∃ N, 2 ≤ N ∧ ∀ (q r : ℝ), N ≤ q → q ≤ r → |f q r - 1| < ε
+@PrimeGrid.finite_probability : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) → MeasureTheory.IsProbabilityMeasure (PrimeGrid.law d)
+@PrimeGrid.finite_uniform : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    ∀ (i : Fin n), MeasureTheory.Measure.map (fun w => w i) (PrimeGrid.law d) = PrimeGrid.digit (d i)
+@PrimeGrid.finite_independence : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) → ProbabilityTheory.iIndepFun (fun i w => w i) (PrimeGrid.law d)
+@PrimeGrid.law_eq_pi : ∀ {n : ℕ} {d : Fin n → ℕ},
+  PrimeGrid.law d = MeasureTheory.Measure.pi fun i => PrimeGrid.digit (d i)
+@PrimeGrid.sum_hit : ∀ {U : Set ℝ},
+  U ⊆ Set.Icc 0 1 →
+    ∀ {d : ℕ}, 2 ≤ d → PrimeGrid.tail d ⊆ U → ∑ a, PrimeGrid.hit U d ↑a = MeasureTheory.volume.real U - 1 / (2 * ↑d)
+@PrimeGrid.F_step : ∀ {n : ℕ} (d : Fin n → ℕ) (i : Fin n) (w : PrimeGrid.Sample d),
+  PrimeGrid.F d (↑i + 1) w = PrimeGrid.F d (↑i) w - PrimeGrid.hit (PrimeGrid.U d (↑i) w) (d i) ↑(w i)
+@PrimeGrid.condExp_F : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    StrictMono d →
+      ∀ (i : Fin n),
+        (PrimeGrid.law d)[PrimeGrid.F d (↑i + 1) | ↑(PrimeGrid.filtration d) ↑i] =ᵐ[PrimeGrid.law d] fun w =>
+          PrimeGrid.factor (d i) * PrimeGrid.F d (↑i) w + 1 / (2 * ↑(d i) ^ 2)
+@PrimeGrid.condExp_variance : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    StrictMono d →
+      ∀ (i : Fin n),
+        (PrimeGrid.law d)[fun w =>
+            (PrimeGrid.F d (↑i + 1) w - (PrimeGrid.law d)[PrimeGrid.F d (↑i + 1) | ↑(PrimeGrid.filtration d) ↑i] w) ^
+              2 |
+            ↑(PrimeGrid.filtration d) ↑i] ≤ᵐ[PrimeGrid.law d]
+          fun w => PrimeGrid.F d (↑i) w / ↑(d i) ^ 2
+@PrimeGrid.martingale : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    StrictMono d → MeasureTheory.Martingale (PrimeGrid.M d) (PrimeGrid.filtration d) (PrimeGrid.law d)
+@PrimeGrid.M_memLp : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) → ∀ (j : ℕ), MeasureTheory.MemLp (PrimeGrid.M d j) 2 (PrimeGrid.law d)
+@PrimeGrid.integral_F : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    StrictMono d →
+      ∀ (j : ℕ),
+        ∫ (w : PrimeGrid.Sample d), PrimeGrid.F d j w ∂PrimeGrid.law d = PrimeGrid.V d j * (1 + PrimeGrid.b d j)
+@PrimeGrid.second_chain : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    StrictMono d →
+      have s := ∑ i, (Finset.univ.expect fun w => PrimeGrid.F d (↑i) w) / (↑(d i) ^ 2 * PrimeGrid.V d (↑i + 1) ^ 2);
+      have t := ∑ i, (1 + PrimeGrid.b d ↑i) / (↑(d i) * (↑(d i) - 1) * PrimeGrid.V d (↑i + 1));
+      (Finset.univ.expect fun w => |PrimeGrid.M d n w - 1| ^ 2) ≤ s ∧
+        s = t ∧ t ≤ (1 + PrimeGrid.b d n) * PrimeGrid.A d n
+@PrimeGrid.doob_L2 : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    StrictMono d →
+      (Finset.univ.expect fun w => PrimeGrid.recordAbs d n w ^ 2) ≤
+        4 * Finset.univ.expect fun w => PrimeGrid.D d n w ^ 2
+@PrimeGrid.finite_maximal : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    StrictMono d →
+      ∫ (w : PrimeGrid.Sample d), PrimeGrid.maxErr d w ∂PrimeGrid.law d ≤
+        8 * (1 + PrimeGrid.b d n) * PrimeGrid.A d n + 2 * PrimeGrid.b d n ^ 2
+@PrimeGrid.finite_maximal_pi : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    StrictMono d →
+      (∫ (w : PrimeGrid.Sample d),
+          (Finset.range (n + 1)).sup' ⋯ fun j =>
+            |MeasureTheory.volume.real (PrimeGrid.U d j w) / PrimeGrid.V d j - 1| ^
+              2 ∂MeasureTheory.Measure.pi fun i => ProbabilityTheory.uniformOn Set.univ) ≤
+        8 * (1 + PrimeGrid.b d n) * PrimeGrid.A d n + 2 * PrimeGrid.b d n ^ 2
+PrimeGrid.empty_horizon : ∀ (d : Fin 0 → ℕ),
+  ∫ (w : PrimeGrid.Sample d), PrimeGrid.maxErr d w ∂PrimeGrid.law d = 0 ∧
+    8 * (1 + PrimeGrid.b d 0) * PrimeGrid.A d 0 + 2 * PrimeGrid.b d 0 ^ 2 = 0
+@PrimeGrid.weight_tail : ∀ {q r : ℕ},
+  1 ≤ q → q ≤ r → ∑ p ∈ PrimeGrid.primes q r, PrimeGrid.weight p ≤ 2 * Real.log 4 / ↑q
+@PrimeGrid.first_mertens : ∀ {n : ℕ}, 1 ≤ n → |PrimeGrid.E n| ≤ PrimeGrid.B
+PrimeGrid.mertens : ∃ c, 0 < c ∧ Filter.Tendsto PrimeGrid.L Filter.atTop (nhds c)
+PrimeGrid.arithmetic_bound : ∃ k,
+  0 < k ∧
+    ∃ N, 2 ≤ N ∧ ∀ q ≥ N, ∀ r ≥ q, PrimeGrid.bP q r ≤ PrimeGrid.AP q r / 2 ∧ PrimeGrid.AP q r ≤ k / (↑q * Real.log ↑q)
+PrimeGrid.prime_probability : MeasureTheory.IsProbabilityMeasure PrimeGrid.μ
+PrimeGrid.uniform_digit : ∀ (p : Nat.Primes), MeasureTheory.Measure.map (fun w => w p) PrimeGrid.μ = PrimeGrid.digit ↑p
+PrimeGrid.independent_digits : ProbabilityTheory.iIndepFun (fun p w => w p) PrimeGrid.μ
+@PrimeGrid.projection_law : ∀ {n : ℕ} (f : Fin n → Nat.Primes),
+  Function.Injective f → MeasureTheory.Measure.map (fun w i => w (f i)) PrimeGrid.μ = PrimeGrid.law fun i => ↑(f i)
+@PrimeGrid.U_prefix : ∀ {q t r j : ℕ},
+  Finset.image (⇑(PrimeGrid.enum q t)) (PrimeGrid.past (PrimeGrid.len q t) j) = PrimeGrid.primes q r →
+    ∀ (w : PrimeGrid.Ω), PrimeGrid.U (⇑(PrimeGrid.enum q t)) j (PrimeGrid.project q t w) = PrimeGrid.UP q r w
+PrimeGrid.prime_maximal : ∃ c,
+  0 < c ∧
+    ∃ N,
+      2 ≤ N ∧
+        ∀ q ≥ N,
+          ∫⁻ (w : PrimeGrid.Ω),
+              ⨆ r, ⨆ (_ : q ≤ r), ENNReal.ofReal (|PrimeGrid.FP q r w / PrimeGrid.VP q r - 1| ^ 2) ∂PrimeGrid.μ ≤
+            ENNReal.ofReal (c / (↑q * Real.log ↑q))
+PrimeGrid.maximal_finite : ∀ᶠ (q : ℕ) in Filter.atTop,
+  (∀ᵐ (w : PrimeGrid.Ω) ∂PrimeGrid.μ, PrimeGrid.supLoss q w < ⊤) ∧
+    MeasureTheory.Integrable (fun w => (PrimeGrid.supLoss q w).toReal) PrimeGrid.μ
+PrimeGrid.dyadic_ae : ∀ᵐ (w : PrimeGrid.Ω) ∂PrimeGrid.μ,
+  ∀ (ε : ℝ), 0 < ε → ∀ᶠ (m : ℕ) in Filter.atTop, ∀ (r : ℕ), |PrimeGrid.ratio (2 ^ m) r w - 1| < ε
+@PrimeGrid.sandwich : ∀ {a q b r : ℕ},
+  a ≤ q →
+    q ≤ b →
+      q ≤ r →
+        ∀ (w : PrimeGrid.Ω),
+          PrimeGrid.ratio a r w * PrimeGrid.VP a b ≤ PrimeGrid.ratio q r w ∧
+            PrimeGrid.ratio q r w ≤ PrimeGrid.ratio b r w / PrimeGrid.VP a b
+PrimeGrid.product_asymptotic : ∀ᵐ (w : PrimeGrid.Ω) ∂PrimeGrid.μ,
+  ∀ (ε : ℝ), 0 < ε → ∃ N, 2 ≤ N ∧ ∀ (q r : ℕ), N ≤ q → q ≤ r → |PrimeGrid.FP q r w / PrimeGrid.VP q r - 1| < ε
+PrimeGrid.VP_log_uniform : PrimeGrid.UniformTail fun q r => PrimeGrid.VP q r / (Real.log ↑q / Real.log ↑r)
+PrimeGrid.log_asymptotic : ∀ᵐ (w : PrimeGrid.Ω) ∂PrimeGrid.μ,
+  ∀ (ε : ℝ),
+    0 < ε → ∃ N, 2 ≤ N ∧ ∀ (q r : ℕ), N ≤ q → q ≤ r → |PrimeGrid.FP q r w / (Real.log ↑q / Real.log ↑r) - 1| < ε
+@PrimeGrid.floor_U : ∀ {q r : ℝ}, 0 ≤ q → 0 ≤ r → ∀ (w : PrimeGrid.Ω), PrimeGrid.realU q r w = PrimeGrid.UP ⌊q⌋₊ ⌊r⌋₊ w
+@PrimeGrid.floor_V : ∀ {q r : ℝ}, 0 ≤ q → 0 ≤ r → PrimeGrid.realV q r = PrimeGrid.VP ⌊q⌋₊ ⌊r⌋₊
+PrimeGrid.log_floor_uniform : PrimeGrid.UniformTail fun q r =>
+  Real.log ↑⌊q⌋₊ / Real.log ↑⌊r⌋₊ / (Real.log q / Real.log r)
+@PrimeGrid.floor_sup : ∀ {q : ℝ}, 0 ≤ q → PrimeGrid.realSupLoss q = PrimeGrid.supLoss ⌊q⌋₊
+PrimeGrid.real_maximal : ∃ c,
+  0 < c ∧
+    ∃ N,
+      2 ≤ N ∧
+        ∀ q ≥ N, ∫⁻ (w : PrimeGrid.Ω), PrimeGrid.realSupLoss q w ∂PrimeGrid.μ ≤ ENNReal.ofReal (c / (q * Real.log q))
+PrimeGrid.real_product_asymptotic : ∀ᵐ (w : PrimeGrid.Ω) ∂PrimeGrid.μ,
+  ∀ (ε : ℝ), 0 < ε → ∃ N, 2 ≤ N ∧ ∀ (q r : ℝ), N ≤ q → q ≤ r → |PrimeGrid.realF q r w / PrimeGrid.realV q r - 1| < ε
+PrimeGrid.real_log_asymptotic : ∀ᵐ (w : PrimeGrid.Ω) ∂PrimeGrid.μ,
+  ∀ (ε : ℝ),
+    0 < ε → ∃ N, 2 ≤ N ∧ ∀ (q r : ℝ), N ≤ q → q ≤ r → |PrimeGrid.realF q r w / (Real.log q / Real.log r) - 1| < ε
+PrimeGrid.joint_asymptotics : ∀ᵐ (w : PrimeGrid.Ω) ∂PrimeGrid.μ,
+  (PrimeGrid.UniformNat fun q r => PrimeGrid.FP q r w / PrimeGrid.VP q r) ∧
+    (PrimeGrid.UniformNat fun q r => PrimeGrid.FP q r w / (Real.log ↑q / Real.log ↑r)) ∧
+      (PrimeGrid.UniformReal fun q r => PrimeGrid.realF q r w / PrimeGrid.realV q r) ∧
+        PrimeGrid.UniformReal fun q r => PrimeGrid.realF q r w / (Real.log q / Real.log r)
+@PrimeGrid.doob_L2_of_test : ∀ {n : ℕ} {d : Fin n → ℕ} {Y : ℕ → PrimeGrid.Sample d → ℝ},
+  (∀ (w : PrimeGrid.Sample d), Y 0 w = 0) →
+    (∀ (j : ℕ), PrimeGrid.Known j (Y j)) →
+      (∀ (i : Fin n) {g : PrimeGrid.Sample d → ℝ},
+          PrimeGrid.Known (↑i) g → (Finset.univ.expect fun w => g w * (Y (↑i + 1) w - Y (↑i) w)) = 0) →
+        (Finset.univ.expect fun w => PrimeGrid.absMax Y n w ^ 2) ≤ 4 * Finset.univ.expect fun w => Y n w ^ 2
+def PrimeGrid.absMax : {n : ℕ} → {d : Fin n → ℕ} → (ℕ → PrimeGrid.Sample d → ℝ) → ℕ → PrimeGrid.Sample d → ℝ :=
+fun {n} {d} Y j w => PrimeGrid.peak (fun k => |Y k w|) j
+def PrimeGrid.General.cell : ℝ → ℕ → ℕ → Set ℝ :=
+fun c p a => Set.Icc ((↑a - c) / ↑p) ((↑a + c) / ↑p) ∩ Set.Icc 0 1
+def PrimeGrid.General.hit : ℝ → Set ℝ → ℕ → ℕ → ℝ :=
+fun c U p a => MeasureTheory.volume.real (U ∩ PrimeGrid.General.cell c p a)
+def PrimeGrid.General.lattice : ℝ → ℝ → Finset ℤ :=
+fun c y => Finset.Icc ⌈y - c⌉ ⌊y + c⌋
+def PrimeGrid.General.openLattice : ℝ → ℝ → Finset ℤ :=
+fun c y => Finset.Ioo ⌊y - c⌋ ⌈y + c⌉
+def PrimeGrid.General.g : ℝ → ℝ → ℝ :=
+fun c y => ↑(PrimeGrid.General.lattice c y).card
+def PrimeGrid.General.h : ℝ → ℝ → ℝ :=
+fun c y => PrimeGrid.General.g c y - 2 * c
+def PrimeGrid.General.k : ℝ → ℕ :=
+fun c => ⌊2 * c⌋₊
+def PrimeGrid.General.beta : ℝ → ℝ :=
+fun c => 2 * c - ↑(PrimeGrid.General.k c)
+def PrimeGrid.General.choices : ℝ → (p : ℕ) → ℝ → Finset (Fin p) :=
+fun c p x => {a | |↑p * x - ↑↑a| ≤ c}
+def PrimeGrid.General.strictChoices : ℝ → (p : ℕ) → ℝ → Finset (Fin p) :=
+fun c p x => {a | |↑p * x - ↑↑a| < c}
+def PrimeGrid.General.actual : ℝ → ℕ → ℝ → ℝ :=
+fun c p x => ↑(PrimeGrid.General.choices c p x).card
+def PrimeGrid.General.Piece : Set ℝ → Prop :=
+fun s => ∃ a b, a ≤ b ∧ Set.Ioo a b ⊆ s ∧ s ⊆ Set.Icc a b
+def PrimeGrid.General.Pieces : Set ℝ → Finset (Set ℝ) → Prop :=
+fun U S => (∀ s ∈ S, PrimeGrid.General.Piece s) ∧ (↑S).PairwiseDisjoint id ∧ ⋃₀ ↑S = U
+def PrimeGrid.General.Few : Set ℝ → ℕ → Prop :=
+fun U m => ∃ S, PrimeGrid.General.Pieces U S ∧ S.card ≤ m
+def PrimeGrid.General.components : Set ℝ → ℕ :=
+fun U => sInf {m | PrimeGrid.General.Few U m}
+def PrimeGrid.General.family : Set ℝ → Set (Set ℝ) :=
+fun U => connectedComponentIn U '' U
+def PrimeGrid.General.deleted.{u_1} : {ι : Type u_1} → ℝ → Finset ι → (ι → ℕ) → (ι → ℕ) → Set ℝ :=
+fun {ι} c S d a => ⋃ i ∈ S, PrimeGrid.General.cell c (d i) (a i)
+def PrimeGrid.General.point : ℝ → ℕ → ℕ → ℝ :=
+fun t q a => (↑a + t) / ↑q
+def PrimeGrid.General.Exposed.{u_1} : {ι : Type u_1} → ℝ → Finset ι → (ι → ℕ) → (ι → ℕ) → ℝ → Prop :=
+fun {ι} c S d a x => x ∈ Set.Ioo 0 1 ∧ ∀ i ∈ S, c ≤ |↑(d i) * x - ↑(a i)|
+def PrimeGrid.General.marks.{u_1} : {ι : Type u_1} → ℝ → ℝ → Finset ι → (ι → ℕ) → (ι → ℕ) → Finset ι :=
+fun {ι} c t S d a => {i ∈ S | PrimeGrid.General.Exposed c S d a (PrimeGrid.General.point t (d i) (a i))}
+def PrimeGrid.General.ends.{u_1} : {ι : Type u_1} → ℝ → ℝ → Finset ι → (ι → ℕ) → (ι → ℕ) → Finset ℝ :=
+fun {ι} c t S d a => Finset.image (fun i => PrimeGrid.General.point t (d i) (a i)) (PrimeGrid.General.marks c t S d a)
+def PrimeGrid.General.prefixSet : {n : ℕ} → {d : Fin n → ℕ} → ℝ → Finset (Fin n) → PrimeGrid.Sample d → Set ℝ :=
+fun {n} {d} c S w => Set.Icc 0 1 \ PrimeGrid.General.deleted c S d (PrimeGrid.General.values w)
+def PrimeGrid.General.distEdge : ℝ → ℝ :=
+fun x => min x (1 - x)
+def PrimeGrid.General.cutoff : ℝ → ℕ → ℝ → ℝ :=
+fun c Q x => max (↑Q) ((c + 2) / PrimeGrid.General.distEdge x)
+def PrimeGrid.General.price : ℝ → ℕ → ℝ → ℝ :=
+fun c Q x =>
+  if x ∈ Set.Ioo 0 1 then (Real.log (PrimeGrid.General.cutoff c Q x) / Real.log ↑Q) ^ PrimeGrid.General.k c else 0
+def PrimeGrid.General.drift : ℝ → Set ℝ → ℕ → ℝ :=
+fun c U p => -((∫ (x : ℝ) in U, PrimeGrid.General.actual c p x) - 2 * c * MeasureTheory.volume.real U) / ↑p
+def PrimeGrid.General.osc : ℝ → ℝ :=
+fun c => if PrimeGrid.General.beta c = 0 then 0 else 1
+def PrimeGrid.General.fac : ℝ → ℕ → ℝ :=
+fun s p => 1 - s / ↑p
+def PrimeGrid.General.V : ℝ → ℕ → ℕ → ℝ :=
+fun s q r => ∏ p ∈ PrimeGrid.primes q r, PrimeGrid.General.fac s p
+def PrimeGrid.General.logTarget : ℝ → ℕ → ℕ → ℝ :=
+fun s q r => (Real.log ↑q / Real.log ↑r) ^ s
+def PrimeGrid.General.slow : ℝ → ℕ → ℝ :=
+fun b p => Real.log ↑p ^ (b - 1) / ↑p
+def PrimeGrid.General.squareTerm : ℝ → ℕ → ℕ → ℝ :=
+fun s q p => 1 / ↑p ^ 2 / PrimeGrid.General.V s q p
+def PrimeGrid.General.tailTerm : ℕ → (ℕ → ℝ) → ℕ → ℝ :=
+fun q f p => if q < p ∧ Nat.Prime p then f p else 0
+def PrimeGrid.General.U : {n : ℕ} → ℝ → (d : Fin n → ℕ) → ℕ → PrimeGrid.Sample d → Set ℝ :=
+fun {n} c d j w => PrimeGrid.General.prefixSet c (PrimeGrid.past n j) w
+def PrimeGrid.General.F : {n : ℕ} → ℝ → (d : Fin n → ℕ) → ℕ → PrimeGrid.Sample d → ℝ :=
+fun {n} c d j w => MeasureTheory.volume.real (PrimeGrid.General.U c d j w)
+def PrimeGrid.General.v : {n : ℕ} → ℝ → (Fin n → ℕ) → ℕ → ℝ :=
+fun {n} c d j => ∏ i ∈ PrimeGrid.past n j, PrimeGrid.General.fac (2 * c) (d i)
+def PrimeGrid.General.delta : {n : ℕ} → ℝ → (d : Fin n → ℕ) → Fin n → PrimeGrid.Sample d → ℝ :=
+fun {n} c d i w => PrimeGrid.General.drift c (PrimeGrid.General.U c d (↑i) w) (d i)
+def PrimeGrid.General.lost : {n : ℕ} → ℝ → (d : Fin n → ℕ) → Fin n → PrimeGrid.Sample d → ℝ :=
+fun {n} c d i w => PrimeGrid.General.hit c (PrimeGrid.General.U c d (↑i) w) (d i) ↑(w i)
+def PrimeGrid.General.D : {n : ℕ} → ℝ → (d : Fin n → ℕ) → ℕ → PrimeGrid.Sample d → ℝ :=
+fun {n} c d j w => ∑ i ∈ PrimeGrid.past n j, PrimeGrid.General.delta c d i w / PrimeGrid.General.v c d (↑i + 1)
+def PrimeGrid.General.variation : {n : ℕ} → ℝ → (d : Fin n → ℕ) → ℕ → PrimeGrid.Sample d → ℝ :=
+fun {n} c d j w => ∑ i ∈ PrimeGrid.past n j, |PrimeGrid.General.delta c d i w| / PrimeGrid.General.v c d (↑i + 1)
+def PrimeGrid.General.X : {n : ℕ} → ℝ → (d : Fin n → ℕ) → ℕ → PrimeGrid.Sample d → ℝ :=
+fun {n} c d j w => PrimeGrid.General.F c d j w / PrimeGrid.General.v c d j
+def PrimeGrid.General.M : {n : ℕ} → ℝ → (d : Fin n → ℕ) → ℕ → PrimeGrid.Sample d → ℝ :=
+fun {n} c d j w => PrimeGrid.General.X c d j w - PrimeGrid.General.D c d j w
+def PrimeGrid.General.Y : {n : ℕ} → ℝ → (d : Fin n → ℕ) → ℕ → PrimeGrid.Sample d → ℝ :=
+fun {n} c d j w => PrimeGrid.General.M c d j w - 1
+def PrimeGrid.General.UP : ℝ → ℕ → ℕ → PrimeGrid.Ω → Set ℝ :=
+fun c q r w => Set.Icc 0 1 \ ⋃ p ∈ PrimeGrid.primes q r, PrimeGrid.General.cell c p (PrimeGrid.numerator w p)
+def PrimeGrid.General.FP : ℝ → ℕ → ℕ → PrimeGrid.Ω → ℝ :=
+fun c q r w => MeasureTheory.volume.real (PrimeGrid.General.UP c q r w)
+def PrimeGrid.General.deltaP : ℝ → ℕ → ℕ → PrimeGrid.Ω → ℝ :=
+fun c q p w => PrimeGrid.General.drift c (PrimeGrid.General.UP c q (p - 1) w) p
+def PrimeGrid.General.ratio : ℝ → ℕ → ℕ → PrimeGrid.Ω → ℝ :=
+fun c q r w => PrimeGrid.General.FP c q r w / PrimeGrid.General.V (2 * c) q r
+def PrimeGrid.General.DP : ℝ → ℕ → ℕ → PrimeGrid.Ω → ℝ :=
+fun c q r w => ∑ p ∈ PrimeGrid.primes q r, PrimeGrid.General.deltaP c q p w / PrimeGrid.General.V (2 * c) q p
+def PrimeGrid.General.total : ℝ → ℕ → ℕ → PrimeGrid.Ω → ℝ :=
+fun c q r w => ∑ p ∈ PrimeGrid.primes q r, |PrimeGrid.General.deltaP c q p w| / PrimeGrid.General.V (2 * c) q p
+def PrimeGrid.General.MP : ℝ → ℕ → ℕ → PrimeGrid.Ω → ℝ :=
+fun c q r w => PrimeGrid.General.ratio c q r w - PrimeGrid.General.DP c q r w
+def PrimeGrid.General.Same : ℕ → ℕ → PrimeGrid.Ω → PrimeGrid.Ω → Prop :=
+fun q r w z => ∀ p ∈ PrimeGrid.primes q r, PrimeGrid.numerator w p = PrimeGrid.numerator z p
+@[instance_reducible] def PrimeGrid.General.seen : ℕ → ℕ → MeasurableSpace PrimeGrid.Ω :=
+fun q r =>
+  { MeasurableSet' := fun s => ∀ ⦃w z : PrimeGrid.Ω⦄, PrimeGrid.General.Same q r w z → (w ∈ s ↔ z ∈ s),
+    measurableSet_empty := ⋯, measurableSet_compl := ⋯, measurableSet_iUnion := ⋯ }
+def PrimeGrid.General.primeHistory : ℕ → MeasureTheory.Filtration ℕ inferInstance :=
+fun q => { seq := PrimeGrid.General.seen q, mono' := ⋯, le' := ⋯ }
+def PrimeGrid.General.realU : ℝ → ℝ → ℝ → PrimeGrid.Ω → Set ℝ :=
+fun c q r w => Set.Icc 0 1 \ ⋃ p ∈ PrimeGrid.realPrimes q r, PrimeGrid.General.cell c p (PrimeGrid.numerator w p)
+def PrimeGrid.General.realF : ℝ → ℝ → ℝ → PrimeGrid.Ω → ℝ :=
+fun c q r w => MeasureTheory.volume.real (PrimeGrid.General.realU c q r w)
+def PrimeGrid.General.realV : ℝ → ℝ → ℝ → ℝ :=
+fun c q r => ∏ p ∈ PrimeGrid.realPrimes q r, PrimeGrid.General.fac (2 * c) p
+def PrimeGrid.General.windowSup : ℕ → (ℕ → PrimeGrid.Ω → ℝ) → PrimeGrid.Ω → ENNReal :=
+fun q f w => ⨆ r, ⨆ (_ : q ≤ r), ENNReal.ofReal (f r w)
+def PrimeGrid.General.supLoss : ℝ → ℕ → PrimeGrid.Ω → ENNReal :=
+fun c q => PrimeGrid.General.windowSup q fun r w => |PrimeGrid.General.ratio c q r w - 1|
+def PrimeGrid.General.realSupLoss : ℝ → ℝ → PrimeGrid.Ω → ENNReal :=
+fun c q w => ⨆ r, ⨆ (_ : q ≤ r), ENNReal.ofReal |PrimeGrid.General.realF c q r w / PrimeGrid.General.realV c q r - 1|
+def PrimeGrid.General.Dstar : ℝ → ℕ → PrimeGrid.Ω → ENNReal :=
+fun c q => PrimeGrid.General.windowSup q (PrimeGrid.General.total c q)
+def PrimeGrid.General.absDrift : ℝ → ℕ → PrimeGrid.Ω → ℕ → ENNReal :=
+fun c q w p =>
+  if q < p ∧ Nat.Prime p then ENNReal.ofReal (|PrimeGrid.General.deltaP c q p w| / PrimeGrid.General.V (2 * c) q p)
+  else 0
+def PrimeGrid.General.martMax : ℝ → ℕ → PrimeGrid.Ω → ENNReal :=
+fun c q => PrimeGrid.General.windowSup q fun r w => (PrimeGrid.General.MP c q r w - 1) ^ 2
+def PrimeGrid.General.Ready : ℝ → ℕ → Prop :=
+fun c q =>
+  2 ≤ q ∧
+    1 ≤ Real.log ↑q ∧ 2 * ↑(PrimeGrid.General.k c) ≤ ↑q ∧ PrimeGrid.General.Comparison (↑(PrimeGrid.General.k c)) q
+def PrimeGrid.General.Good : ℝ → ℕ → Prop :=
+fun c q =>
+  PrimeGrid.General.Ready c q ∧
+    2 * (2 * c) ≤ ↑q ∧
+      (∀ r ≥ q, PrimeGrid.General.squareSum (2 * c) q r ≤ PrimeGrid.General.squareConst / PrimeGrid.scale q) ∧
+        (∀ r ≥ q, PrimeGrid.General.driftSum c q r ≤ PrimeGrid.General.driftConst c / Real.log ↑q) ∧
+          PrimeGrid.General.driftConst c / Real.log ↑q ≤ 1
+def PrimeGrid.General.C : ℝ → ℝ :=
+fun c => √(PrimeGrid.General.varianceConst c) + PrimeGrid.General.driftConst c
+@PrimeGrid.General.mem_cell : ∀ {p : ℕ},
+  0 < p → ∀ {c x : ℝ} {a : ℕ}, x ∈ PrimeGrid.General.cell c p a ↔ |↑p * x - ↑a| ≤ c ∧ x ∈ Set.Icc 0 1
+@PrimeGrid.General.mem_lattice : ∀ {z : ℤ} {c y : ℝ}, z ∈ PrimeGrid.General.lattice c y ↔ |y - ↑z| ≤ c
+@PrimeGrid.General.mem_openLattice : ∀ {z : ℤ} {c y : ℝ}, z ∈ PrimeGrid.General.openLattice c y ↔ |y - ↑z| < c
+@PrimeGrid.General.open_card : ∀ {c : ℝ},
+  0 < PrimeGrid.General.beta c → ∀ (y : ℝ), PrimeGrid.General.k c ≤ (PrimeGrid.General.openLattice c y).card
+@PrimeGrid.General.g_mean : ∀ {c : ℝ}, 0 < c → ∫ (x : ℝ) in 0..1, PrimeGrid.General.g c x = 2 * c
+@PrimeGrid.General.g_values : ∀ {c : ℝ},
+  0 < c →
+    ∀ (y : ℝ),
+      PrimeGrid.General.g c y = ↑(PrimeGrid.General.k c) ∨ PrimeGrid.General.g c y = ↑(PrimeGrid.General.k c) + 1
+@PrimeGrid.General.g_integer : ∀ {c : ℝ},
+  0 < c → PrimeGrid.General.beta c = 0 → ∀ᵐ (y : ℝ), PrimeGrid.General.g c y = ↑(PrimeGrid.General.k c)
+@PrimeGrid.General.actual_eq : ∀ {p : ℕ} {c x : ℝ},
+  c < ↑p * x → ↑p * x < ↑p - c → PrimeGrid.General.actual c p x = PrimeGrid.General.g c (↑p * x)
+@PrimeGrid.General.strict_count : ∀ {p : ℕ} {c x : ℝ},
+  0 < PrimeGrid.General.beta c →
+    c < ↑p * x → ↑p * x < ↑p - c → PrimeGrid.General.k c ≤ (PrimeGrid.General.strictChoices c p x).card
+@PrimeGrid.General.periodic_discrepancy : ∀ {c : ℝ},
+  0 < c →
+    ∀ {p : ℕ}, 0 < p → ∀ (u v : ℝ), |∫ (x : ℝ) in u..v, PrimeGrid.General.h c (↑p * x)| ≤ PrimeGrid.General.osc c / ↑p
+@PrimeGrid.General.strip_error : ∀ {c : ℝ},
+  0 < c →
+    ∀ {p : ℕ},
+      0 < p →
+        ∀ {U : Set ℝ},
+          U ⊆ Set.Icc 0 1 →
+            MeasurableSet U →
+              |∫ (x : ℝ) in U, PrimeGrid.General.actual c p x - PrimeGrid.General.g c (↑p * x)| ≤
+                PrimeGrid.General.edge c / ↑p
+@PrimeGrid.General.component_discrepancy : ∀ {U : Set ℝ} {c : ℝ},
+  0 < c →
+    ∀ {p : ℕ},
+      0 < p →
+        U ⊆ Set.Icc 0 1 →
+          MeasurableSet U →
+            (PrimeGrid.General.family U).Finite →
+              |(∫ (x : ℝ) in U, PrimeGrid.General.actual c p x) - 2 * c * MeasureTheory.volume.real U| ≤
+                (PrimeGrid.General.edge c + ↑(PrimeGrid.General.family U).ncard * PrimeGrid.General.osc c) / ↑p
+@PrimeGrid.General.integer_discrepancy : ∀ {c : ℝ} {p : ℕ},
+  0 < c →
+    PrimeGrid.General.beta c = 0 →
+      0 < p →
+        ∀ {T : Set ℝ},
+          T ⊆ Set.Icc 0 1 →
+            MeasurableSet T →
+              |(∫ (x : ℝ) in T, PrimeGrid.General.actual c p x) - 2 * c * MeasureTheory.volume.real T| ≤
+                PrimeGrid.General.edge c / ↑p
+@PrimeGrid.General.exposed_boundary : ∀ {ι : Type u_1} {c : ℝ} {S : Finset ι} {d a : ι → ℕ},
+  (∀ i ∈ S, 0 < d i) →
+    ∀ {x : ℝ},
+      x ∈ Set.Ioo 0 1 →
+        x ∈ PrimeGrid.General.deleted c S d a →
+          x ∉ interior (PrimeGrid.General.deleted c S d a) →
+            x ∈ PrimeGrid.General.ends c c S d a ∪ PrimeGrid.General.ends c (-c) S d a
+@PrimeGrid.General.component_bound : ∀ {ι : Type u_1} {c : ℝ} {S : Finset ι} {d : ι → ℕ},
+  0 < c →
+    (∀ i ∈ S, 0 < d i) →
+      ∀ (a : ι → ℕ),
+        PrimeGrid.General.components (Set.Icc 0 1 \ PrimeGrid.General.deleted c S d a) ≤
+          (PrimeGrid.General.marks c c S d a).card + (PrimeGrid.General.marks c (-c) S d a).card + 1
+@PrimeGrid.General.components_eq : ∀ {U : Set ℝ} {m : ℕ},
+  U ⊆ Set.Icc 0 1 → PrimeGrid.General.Few U m → PrimeGrid.General.components U = (PrimeGrid.General.family U).ncard
+@PrimeGrid.General.true_count : ∀ {c : ℝ},
+  0 < c →
+    ∀ (q r : ℕ) (w : PrimeGrid.Ω),
+      (PrimeGrid.General.family (PrimeGrid.General.UP c q r w)).Finite ∧
+        PrimeGrid.General.components (PrimeGrid.General.UP c q r w) =
+          (PrimeGrid.General.family (PrimeGrid.General.UP c q r w)).ncard
+@PrimeGrid.General.topological_bound : ∀ {c : ℝ},
+  0 < c →
+    ∀ (q r : ℕ) (w : PrimeGrid.Ω),
+      (PrimeGrid.General.family (PrimeGrid.General.UP c q r w)).ncard ≤
+        (PrimeGrid.General.marks c c (PrimeGrid.primes q r) id (PrimeGrid.numerator w)).card +
+            (PrimeGrid.General.marks c (-c) (PrimeGrid.primes q r) id (PrimeGrid.numerator w)).card +
+          1
+@PrimeGrid.General.endpoint_separation : ∀ {c : ℝ} {q : ℕ} {t : ℝ},
+  t = c ∨ t = -c →
+    0 < q →
+      ∀ (a : ℕ),
+        PrimeGrid.General.point t q a ∈ Set.Ioo 0 1 →
+          PrimeGrid.General.intDist c / ↑q ≤ PrimeGrid.General.distEdge (PrimeGrid.General.point t q a)
+@PrimeGrid.General.grid_average : ∀ {c : ℝ} {Q : ℕ},
+  0 < c →
+    2 ≤ Q →
+      1 ≤ Real.log ↑Q →
+        ∀ {q : ℕ},
+          0 < q →
+            ∀ (t : ℝ),
+              (∑ a, PrimeGrid.General.price c Q (PrimeGrid.General.point t q ↑a)) / ↑q ≤
+                PrimeGrid.General.gridBudget c t
+@PrimeGrid.General.cutoff_product : ∀ {c x : ℝ} {q : ℕ},
+  2 ≤ q →
+    ↑(PrimeGrid.General.k c) ≤ ↑q →
+      PrimeGrid.General.Comparison (↑(PrimeGrid.General.k c)) q →
+        x ∈ Set.Ioo 0 1 →
+          ∀ (r : ℕ),
+            PrimeGrid.General.V ↑(PrimeGrid.General.k c) ⌊PrimeGrid.General.cutoff c q x⌋₊ r ≤
+              2 * PrimeGrid.General.V (↑(PrimeGrid.General.k c)) q r * PrimeGrid.General.price c q x
+@PrimeGrid.General.exposed_conditional : ∀ {n : ℕ} {d : Fin n → ℕ} {S : Finset (Fin n)} {c : ℝ} {q r : ℕ},
+  0 < PrimeGrid.General.beta c →
+    2 ≤ q →
+      2 * ↑(PrimeGrid.General.k c) ≤ ↑q →
+        PrimeGrid.General.Comparison (↑(PrimeGrid.General.k c)) q →
+          (∀ (i : Fin n), 2 ≤ d i) →
+            Function.Injective d →
+              Finset.image d S = PrimeGrid.primes q r →
+                ∀ {i : Fin n},
+                  i ∈ S →
+                    ∀ (a : Fin (d i)) (t : ℝ),
+                      (Finset.univ.expect fun w => PrimeGrid.General.exposedFlag c t S i (Function.update w i a)) ≤
+                        4 * PrimeGrid.General.V (↑(PrimeGrid.General.k c)) q r *
+                          PrimeGrid.General.price c q (PrimeGrid.General.point t (d i) ↑a)
+@PrimeGrid.General.expected_components : ∀ {n : ℕ} {d : Fin n → ℕ} {S : Finset (Fin n)} {c : ℝ} {q r : ℕ},
+  0 < c →
+    0 < PrimeGrid.General.beta c →
+      PrimeGrid.General.Ready c q →
+        (∀ (i : Fin n), 2 ≤ d i) →
+          Function.Injective d →
+            Finset.image d S = PrimeGrid.primes q r →
+              (Finset.univ.expect fun w => ↑(PrimeGrid.General.components (PrimeGrid.General.prefixSet c S w))) ≤
+                1 + PrimeGrid.General.labels c * ↑r.primeCounting * PrimeGrid.General.V (↑(PrimeGrid.General.k c)) q r
+@PrimeGrid.General.prime_expected_components : ∀ {c : ℝ} {q : ℕ},
+  0 < c →
+    0 < PrimeGrid.General.beta c →
+      PrimeGrid.General.Ready c q →
+        ∀ (r : ℕ),
+          ∫ (w : PrimeGrid.Ω), ↑(PrimeGrid.General.components (PrimeGrid.General.UP c q r w)) ∂PrimeGrid.μ ≤
+            1 + PrimeGrid.General.labels c * ↑r.primeCounting * PrimeGrid.General.V (↑(PrimeGrid.General.k c)) q r
+@PrimeGrid.General.expected_topological_count : ∀ {c : ℝ} {q : ℕ},
+  0 < c →
+    0 < PrimeGrid.General.beta c →
+      PrimeGrid.General.Ready c q →
+        ∀ (r : ℕ),
+          ∫ (w : PrimeGrid.Ω), ↑(PrimeGrid.General.family (PrimeGrid.General.UP c q r w)).ncard ∂PrimeGrid.μ ≤
+            1 + PrimeGrid.General.labels c * ↑r.primeCounting * PrimeGrid.General.V (↑(PrimeGrid.General.k c)) q r
+@PrimeGrid.General.drift_integer : ∀ {n : ℕ} {d : Fin n → ℕ} {c : ℝ} {p : ℕ},
+  0 < c →
+    PrimeGrid.General.beta c = 0 →
+      0 < p →
+        (∀ (i : Fin n), 2 ≤ d i) →
+          ∀ (S : Finset (Fin n)) (w : PrimeGrid.Sample d),
+            |PrimeGrid.General.drift c (PrimeGrid.General.prefixSet c S w) p| ≤ PrimeGrid.General.edge c / ↑p ^ 2
+@PrimeGrid.General.small_drift : ∀ {c : ℝ} {p : ℕ},
+  0 < c →
+    c < 1 / 2 →
+      ∀ (q : ℕ),
+        0 < p →
+          ∀ (w : PrimeGrid.Ω),
+            |PrimeGrid.General.deltaP c q p w| ≤
+              (PrimeGrid.General.edge c + (2 * ↑(PrimeGrid.len q (p - 1)) + 1)) / ↑p ^ 2
+@PrimeGrid.General.condExp_hit : ∀ {n : ℕ} {d : Fin n → ℕ} (c : ℝ),
+  (∀ (i : Fin n), 2 ≤ d i) →
+    ∀ (i : Fin n),
+      (PrimeGrid.law d)[PrimeGrid.General.lost c d i | ↑(PrimeGrid.filtration d) ↑i] =ᵐ[PrimeGrid.law d] fun w =>
+        (∫ (x : ℝ) in PrimeGrid.General.U c d (↑i) w, PrimeGrid.General.actual c (d i) x) / ↑(d i)
+@PrimeGrid.General.condExp_F : ∀ {n : ℕ} {d : Fin n → ℕ} (c : ℝ),
+  (∀ (i : Fin n), 2 ≤ d i) →
+    ∀ (i : Fin n),
+      (PrimeGrid.law d)[PrimeGrid.General.F c d (↑i + 1) | ↑(PrimeGrid.filtration d) ↑i] =ᵐ[PrimeGrid.law d] fun w =>
+        PrimeGrid.General.fac (2 * c) (d i) * PrimeGrid.General.F c d (↑i) w + PrimeGrid.General.delta c d i w
+@PrimeGrid.General.delta_meas : ∀ {n : ℕ} (c : ℝ) (d : Fin n → ℕ) (i : Fin n),
+  Measurable (PrimeGrid.General.delta c d i)
+@PrimeGrid.General.condExp_variance : ∀ {n : ℕ} {d : Fin n → ℕ} {c : ℝ},
+  0 < c →
+    (∀ (i : Fin n), 2 ≤ d i) →
+      ∀ (i : Fin n),
+        (PrimeGrid.law d)[fun w =>
+            (PrimeGrid.General.F c d (↑i + 1) w -
+                (PrimeGrid.law d)[PrimeGrid.General.F c d (↑i + 1) | ↑(PrimeGrid.filtration d) ↑i] w) ^
+              2 |
+            ↑(PrimeGrid.filtration d) ↑i] ≤ᵐ[PrimeGrid.law d]
+          fun w => PrimeGrid.General.edge c * PrimeGrid.General.F c d (↑i) w / ↑(d i) ^ 2
+@PrimeGrid.General.conditional_M : ∀ {n : ℕ} {d : Fin n → ℕ} {c : ℝ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    (∀ (i : Fin n), 2 * c < ↑(d i)) →
+      ∀ (i : Fin n) (w : PrimeGrid.Sample d),
+        PrimeGrid.avg i (PrimeGrid.General.M c d (↑i + 1)) w = PrimeGrid.General.M c d (↑i) w
+@PrimeGrid.General.martingale : ∀ {n : ℕ} {d : Fin n → ℕ} {c : ℝ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    (∀ (i : Fin n), 2 * c < ↑(d i)) →
+      MeasureTheory.Martingale (PrimeGrid.General.M c d) (PrimeGrid.filtration d) (PrimeGrid.law d)
+@PrimeGrid.General.square_integrable : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    ∀ (c : ℝ) (j : ℕ), MeasureTheory.Integrable (fun w => PrimeGrid.General.M c d j w ^ 2) (PrimeGrid.law d)
+@PrimeGrid.General.doob_L2 : ∀ {n : ℕ} {d : Fin n → ℕ} {c : ℝ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    (∀ (i : Fin n), 2 * c < ↑(d i)) →
+      (Finset.univ.expect fun w => PrimeGrid.absMax (PrimeGrid.General.Y c d) n w ^ 2) ≤
+        4 * Finset.univ.expect fun w => PrimeGrid.General.Y c d n w ^ 2
+@PrimeGrid.General.mertens_uniform : ∀ {s : ℝ},
+  0 ≤ s → PrimeGrid.UniformTail fun q r => PrimeGrid.General.V s q r / PrimeGrid.General.logTarget s q r
+@PrimeGrid.General.comparison : ∀ {s : ℝ}, 0 ≤ s → ∀ᶠ (q : ℕ) in Filter.atTop, PrimeGrid.General.Comparison s q
+@PrimeGrid.General.ratio_comparison : ∀ {q r p : ℕ} {c : ℝ},
+  PrimeGrid.General.Ready c q →
+    2 * c ≤ ↑q →
+      PrimeGrid.General.Comparison (2 * c) q →
+        p ∈ PrimeGrid.primes q r →
+          PrimeGrid.General.growth c q p / 4 ≤
+              PrimeGrid.General.V (↑(PrimeGrid.General.k c)) q (p - 1) / PrimeGrid.General.V (2 * c) q p ∧
+            PrimeGrid.General.V (↑(PrimeGrid.General.k c)) q (p - 1) / PrimeGrid.General.V (2 * c) q p ≤
+              8 * PrimeGrid.General.growth c q p
+@PrimeGrid.General.square_series : ∀ {s : ℝ},
+  0 ≤ s →
+    ∀ᶠ (q : ℕ) in Filter.atTop,
+      Summable (PrimeGrid.General.tailTerm q (PrimeGrid.General.squareTerm s q)) ∧
+        ∑' (p : ℕ), PrimeGrid.General.tailTerm q (PrimeGrid.General.squareTerm s q) p ≤
+          PrimeGrid.General.squareConst / PrimeGrid.scale q
+@PrimeGrid.General.slow_series : ∀ {b : ℝ} {q : ℕ},
+  b < 1 →
+    2 ≤ q →
+      1 ≤ Real.log ↑q →
+        Summable (PrimeGrid.General.tailTerm q (PrimeGrid.General.slow b)) ∧
+          (∑' (p : ℕ), PrimeGrid.General.tailTerm q (PrimeGrid.General.slow b) p) / Real.log ↑q ^ b ≤
+            PrimeGrid.General.slowConst b / Real.log ↑q
+@PrimeGrid.General.drift_series : ∀ {c : ℝ},
+  0 < c →
+    ∀ᶠ (q : ℕ) in Filter.atTop,
+      Summable
+          (PrimeGrid.General.tailTerm q fun p => PrimeGrid.General.envelope c q p / PrimeGrid.General.V (2 * c) q p) ∧
+        ∑' (p : ℕ),
+            PrimeGrid.General.tailTerm q (fun p => PrimeGrid.General.envelope c q p / PrimeGrid.General.V (2 * c) q p)
+              p ≤
+          PrimeGrid.General.driftConst c / Real.log ↑q
+@PrimeGrid.General.good : ∀ {c : ℝ}, 0 < c → ∀ᶠ (q : ℕ) in Filter.atTop, PrimeGrid.General.Good c q
+@PrimeGrid.General.finite_maximal : ∀ {c : ℝ} {q t : ℕ},
+  0 < c →
+    PrimeGrid.General.Good c q →
+      q ≤ t →
+        (Finset.univ.expect fun w => PrimeGrid.General.maxError c (⇑(PrimeGrid.enum q t)) w) ≤
+          PrimeGrid.General.C c / Real.log ↑q
+@PrimeGrid.General.project_avg : ∀ {q t : ℕ} (i : Fin (PrimeGrid.len q t))
+  {f : PrimeGrid.Sample ⇑(PrimeGrid.enum q t) → ℝ},
+  PrimeGrid.Known (↑i + 1) f →
+    PrimeGrid.μ[fun w => f (PrimeGrid.project q t w) |
+        ↑(PrimeGrid.General.primeHistory q) ((PrimeGrid.enum q t) i - 1)] =ᵐ[PrimeGrid.μ]
+      fun w => PrimeGrid.avg i f (PrimeGrid.project q t w)
+@PrimeGrid.General.prime_condExp_hit : ∀ {q p : ℕ} (c : ℝ),
+  q < p →
+    Nat.Prime p →
+      PrimeGrid.μ[PrimeGrid.General.lostP c q p | ↑(PrimeGrid.General.primeHistory q) (p - 1)] =ᵐ[PrimeGrid.μ] fun w =>
+        (∫ (x : ℝ) in PrimeGrid.General.UP c q (p - 1) w, PrimeGrid.General.actual c p x) / ↑p
+@PrimeGrid.General.prime_condExp_F : ∀ {q p : ℕ} (c : ℝ),
+  q < p →
+    Nat.Prime p →
+      PrimeGrid.μ[PrimeGrid.General.FP c q p | ↑(PrimeGrid.General.primeHistory q) (p - 1)] =ᵐ[PrimeGrid.μ] fun w =>
+        PrimeGrid.General.fac (2 * c) p * PrimeGrid.General.FP c q (p - 1) w + PrimeGrid.General.deltaP c q p w
+@PrimeGrid.General.prime_condExp_variance : ∀ {c : ℝ} {q p : ℕ},
+  0 < c →
+    q < p →
+      Nat.Prime p →
+        PrimeGrid.μ[fun w =>
+            (PrimeGrid.General.FP c q p w -
+                PrimeGrid.μ[PrimeGrid.General.FP c q p | ↑(PrimeGrid.General.primeHistory q) (p - 1)] w) ^
+              2 |
+            ↑(PrimeGrid.General.primeHistory q) (p - 1)] ≤ᵐ[PrimeGrid.μ]
+          fun w => PrimeGrid.General.edge c * PrimeGrid.General.FP c q (p - 1) w / ↑p ^ 2
+PrimeGrid.General.deltaP_predictable : ∀ (c : ℝ) (q p : ℕ), Measurable (PrimeGrid.General.deltaP c q p)
+@PrimeGrid.General.prime_martingale : ∀ {c : ℝ} {q : ℕ},
+  2 * c ≤ ↑q → MeasureTheory.Martingale (PrimeGrid.General.MP c q) (PrimeGrid.General.primeHistory q) PrimeGrid.μ
+@PrimeGrid.General.prime_memLp : ∀ {c : ℝ} (q r : ℕ), MeasureTheory.MemLp (PrimeGrid.General.MP c q r) 2 PrimeGrid.μ
+PrimeGrid.General.auxiliary_maximal : ∀ (c : ℝ),
+  0 < c →
+    0 < PrimeGrid.General.driftConst c ∧
+      0 < PrimeGrid.General.varianceConst c ∧
+        0 < PrimeGrid.General.C c ∧
+          ∀ᶠ (q : ℕ) in Filter.atTop,
+            2 ≤ q ∧
+              2 * c < ↑q ∧
+                (∀ (r : ℕ), 0 < PrimeGrid.General.V (2 * c) q r) ∧
+                  ∫⁻ (w : PrimeGrid.Ω), ∑' (p : ℕ), PrimeGrid.General.absDrift c q w p ∂PrimeGrid.μ ≤
+                      ENNReal.ofReal (PrimeGrid.General.driftConst c / Real.log ↑q) ∧
+                    ∫⁻ (w : PrimeGrid.Ω),
+                          ⨆ r, ⨆ (_ : q ≤ r), ENNReal.ofReal |PrimeGrid.General.MP c q r w - 1| ^ 2 ∂PrimeGrid.μ ≤
+                        ENNReal.ofReal (PrimeGrid.General.varianceConst c / (↑q * Real.log ↑q)) ∧
+                      ∫⁻ (w : PrimeGrid.Ω),
+                          ⨆ r, ⨆ (_ : q ≤ r), ENNReal.ofReal |PrimeGrid.General.ratio c q r w - 1| ∂PrimeGrid.μ ≤
+                        ENNReal.ofReal (PrimeGrid.General.C c / Real.log ↑q)
+@PrimeGrid.General.Dstar_series : ∀ {c : ℝ} {q : ℕ},
+  2 * c ≤ ↑q → ∀ (w : PrimeGrid.Ω), PrimeGrid.General.Dstar c q w = ∑' (p : ℕ), PrimeGrid.General.absDrift c q w p
+PrimeGrid.General.total_drift_ae : ∀ (c : ℝ),
+  0 < c →
+    ∀ᶠ (q : ℕ) in Filter.atTop, ∀ᵐ (w : PrimeGrid.Ω) ∂PrimeGrid.μ, ∑' (p : ℕ), PrimeGrid.General.absDrift c q w p < ⊤
+@PrimeGrid.General.maximal_finite : ∀ {c : ℝ} {q : ℕ},
+  0 < c →
+    PrimeGrid.General.Good c q →
+      ((∀ᵐ (w : PrimeGrid.Ω) ∂PrimeGrid.μ, PrimeGrid.General.Dstar c q w < ⊤) ∧
+          MeasureTheory.Integrable (fun w => (PrimeGrid.General.Dstar c q w).toReal) PrimeGrid.μ) ∧
+        ((∀ᵐ (w : PrimeGrid.Ω) ∂PrimeGrid.μ, PrimeGrid.General.martMax c q w < ⊤) ∧
+            MeasureTheory.Integrable (fun w => (PrimeGrid.General.martMax c q w).toReal) PrimeGrid.μ) ∧
+          (∀ᵐ (w : PrimeGrid.Ω) ∂PrimeGrid.μ, PrimeGrid.General.supLoss c q w < ⊤) ∧
+            MeasureTheory.Integrable (fun w => (PrimeGrid.General.supLoss c q w).toReal) PrimeGrid.μ
+@PrimeGrid.General.maximal_eventually : ∀ {c : ℝ},
+  0 < c →
+    ∀ᶠ (q : ℕ) in Filter.atTop,
+      ∫⁻ (w : PrimeGrid.Ω), PrimeGrid.General.supLoss c q w ∂PrimeGrid.μ ≤
+        ENNReal.ofReal (PrimeGrid.General.C c / Real.log ↑q)
+PrimeGrid.General.prime_maximal : ∀ (c : ℝ),
+  0 < c →
+    ∃ K,
+      0 < K ∧
+        ∃ N,
+          2 ≤ N ∧
+            2 * c < ↑N ∧
+              ∀ q ≥ N,
+                ∫⁻ (w : PrimeGrid.Ω),
+                    ⨆ r,
+                      ⨆ (_ : q ≤ r),
+                        ENNReal.ofReal
+                          |PrimeGrid.General.FP c q r w / PrimeGrid.General.V (2 * c) q r - 1| ∂PrimeGrid.μ ≤
+                  ENNReal.ofReal (K / Real.log ↑q)
+@PrimeGrid.General.subsequence_ae : ∀ {c : ℝ},
+  0 < c →
+    ∀ᵐ (w : PrimeGrid.Ω) ∂PrimeGrid.μ,
+      ∀ (ε : ℝ),
+        0 < ε →
+          ∀ᶠ (m : ℕ) in Filter.atTop, ∀ (r : ℕ), |PrimeGrid.General.ratio c (PrimeGrid.General.subseq m) r w - 1| < ε
+@PrimeGrid.General.sandwich : ∀ {c : ℝ} {q r : ℕ},
+  0 < c →
+    ∀ {a b : ℕ},
+      2 * c ≤ ↑a →
+        a ≤ q →
+          q ≤ b →
+            q ≤ r →
+              ∀ (w : PrimeGrid.Ω),
+                PrimeGrid.General.ratio c a r w * PrimeGrid.General.V (2 * c) a b ≤ PrimeGrid.General.ratio c q r w ∧
+                  PrimeGrid.General.ratio c q r w ≤ PrimeGrid.General.ratio c b r w / PrimeGrid.General.V (2 * c) a b
+PrimeGrid.General.product_asymptotic : ∀ (c : ℝ),
+  0 < c →
+    ∀ᵐ (w : PrimeGrid.Ω) ∂PrimeGrid.μ,
+      ∀ (ε : ℝ),
+        0 < ε →
+          ∃ N,
+            2 ≤ N ∧
+              ∀ (q r : ℕ), N ≤ q → q ≤ r → |PrimeGrid.General.FP c q r w / PrimeGrid.General.V (2 * c) q r - 1| < ε
+PrimeGrid.General.log_asymptotic : ∀ (c : ℝ),
+  0 < c →
+    ∀ᵐ (w : PrimeGrid.Ω) ∂PrimeGrid.μ,
+      ∀ (ε : ℝ),
+        0 < ε →
+          ∃ N,
+            2 ≤ N ∧
+              ∀ (q r : ℕ),
+                N ≤ q → q ≤ r → |PrimeGrid.General.FP c q r w / (Real.log ↑q / Real.log ↑r) ^ (2 * c) - 1| < ε
+@PrimeGrid.General.floor_sup : ∀ {q : ℝ} (c : ℝ),
+  0 ≤ q → PrimeGrid.General.realSupLoss c q = PrimeGrid.General.supLoss c ⌊q⌋₊
+PrimeGrid.General.real_maximal : ∀ (c : ℝ),
+  0 < c →
+    ∃ K,
+      0 < K ∧
+        ∃ N,
+          2 ≤ N ∧
+            2 * c < N ∧
+              ∀ q ≥ N,
+                ∫⁻ (w : PrimeGrid.Ω),
+                    ⨆ r,
+                      ⨆ (_ : q ≤ r),
+                        ENNReal.ofReal
+                          |PrimeGrid.General.realF c q r w / PrimeGrid.General.realV c q r - 1| ∂PrimeGrid.μ ≤
+                  ENNReal.ofReal (K / Real.log q)
+PrimeGrid.General.real_maximal_finite : ∀ (c : ℝ),
+  0 < c →
+    ∀ᶠ (q : ℝ) in Filter.atTop,
+      (∀ᵐ (w : PrimeGrid.Ω) ∂PrimeGrid.μ, PrimeGrid.General.realSupLoss c q w < ⊤) ∧
+        MeasureTheory.Integrable (fun w => (PrimeGrid.General.realSupLoss c q w).toReal) PrimeGrid.μ
+PrimeGrid.General.real_product_asymptotic : ∀ (c : ℝ),
+  0 < c →
+    ∀ᵐ (w : PrimeGrid.Ω) ∂PrimeGrid.μ,
+      ∀ (ε : ℝ),
+        0 < ε →
+          ∃ N,
+            2 ≤ N ∧
+              ∀ (q r : ℝ), N ≤ q → q ≤ r → |PrimeGrid.General.realF c q r w / PrimeGrid.General.realV c q r - 1| < ε
+PrimeGrid.General.real_log_asymptotic : ∀ (c : ℝ),
+  0 < c →
+    ∀ᵐ (w : PrimeGrid.Ω) ∂PrimeGrid.μ,
+      ∀ (ε : ℝ),
+        0 < ε →
+          ∃ N,
+            2 ≤ N ∧
+              ∀ (q r : ℝ),
+                N ≤ q → q ≤ r → |PrimeGrid.General.realF c q r w / (Real.log q / Real.log r) ^ (2 * c) - 1| < ε
+PrimeGrid.General.joint_asymptotics : ∀ (c : ℝ),
+  0 < c →
+    ∀ᵐ (w : PrimeGrid.Ω) ∂PrimeGrid.μ,
+      (PrimeGrid.UniformNat fun q r => PrimeGrid.General.FP c q r w / PrimeGrid.General.V (2 * c) q r) ∧
+        (PrimeGrid.UniformNat fun q r => PrimeGrid.General.FP c q r w / (Real.log ↑q / Real.log ↑r) ^ (2 * c)) ∧
+          (PrimeGrid.UniformReal fun q r => PrimeGrid.General.realF c q r w / PrimeGrid.General.realV c q r) ∧
+            PrimeGrid.UniformReal fun q r => PrimeGrid.General.realF c q r w / (Real.log q / Real.log r) ^ (2 * c)
+PrimeGrid.General.joint_limits : ∀ (c : ℝ),
+  0 < c →
+    ∀ᵐ (w : PrimeGrid.Ω) ∂PrimeGrid.μ,
+      Filter.Tendsto
+          (fun q =>
+            ⨆ r, ⨆ (_ : q ≤ r), ENNReal.ofReal |PrimeGrid.General.FP c q r w / PrimeGrid.General.V (2 * c) q r - 1|)
+          Filter.atTop (nhds 0) ∧
+        Filter.Tendsto
+            (fun q =>
+              ⨆ r,
+                ⨆ (_ : q ≤ r),
+                  ENNReal.ofReal |PrimeGrid.General.FP c q r w / (Real.log ↑q / Real.log ↑r) ^ (2 * c) - 1|)
+            Filter.atTop (nhds 0) ∧
+          Filter.Tendsto
+              (fun q =>
+                ⨆ r,
+                  ⨆ (_ : q ≤ r), ENNReal.ofReal |PrimeGrid.General.realF c q r w / PrimeGrid.General.realV c q r - 1|)
+              Filter.atTop (nhds 0) ∧
+            Filter.Tendsto
+              (fun q =>
+                ⨆ r,
+                  ⨆ (_ : q ≤ r),
+                    ENNReal.ofReal |PrimeGrid.General.realF c q r w / (Real.log q / Real.log r) ^ (2 * c) - 1|)
+              Filter.atTop (nhds 0)
+PrimeGrid.General.half_compatibility : ∀ (q r : ℕ) (w : PrimeGrid.Ω),
+  PrimeGrid.General.UP (1 / 2) q r w = PrimeGrid.UP q r w ∧
+    PrimeGrid.General.FP (1 / 2) q r w = PrimeGrid.FP q r w ∧ PrimeGrid.General.V (2 * (1 / 2)) q r = PrimeGrid.VP q r
+@PrimeGrid.General.mem_cell_interior : ∀ {c x : ℝ} {p a : ℕ},
+  0 < p → (x ∈ interior (PrimeGrid.General.cell c p a) ↔ |↑p * x - ↑a| < c ∧ x ∈ Set.Ioo 0 1)
+@PrimeGrid.General.exposed_iff : ∀ {ι : Type u_1} {c x : ℝ} {S : Finset ι} {d a : ι → ℕ},
+  (∀ i ∈ S, 0 < d i) →
+    (PrimeGrid.General.Exposed c S d a x ↔
+      x ∈ Set.Ioo 0 1 ∧ ∀ i ∈ S, x ∉ interior (PrimeGrid.General.cell c (d i) (a i)))
+@PrimeGrid.General.survivor_frontier : ∀ {ι : Type u_1} {c x : ℝ} {S : Finset ι} {d a : ι → ℕ},
+  (∀ i ∈ S, 0 < d i) →
+    x ∈ Set.Ioo 0 1 →
+      x ∈ frontier (Set.Icc 0 1 \ PrimeGrid.General.deleted c S d a) →
+        x ∈ PrimeGrid.General.deleted c S d a ∧
+          x ∈ PrimeGrid.General.ends c c S d a ∪ PrimeGrid.General.ends c (-c) S d a
+@PrimeGrid.General.prime_frontier : ∀ {x : ℝ} (c : ℝ) (q r : ℕ) (w : PrimeGrid.Ω),
+  x ∈ Set.Ioo 0 1 →
+    x ∈ frontier (PrimeGrid.General.UP c q r w) →
+      x ∉ PrimeGrid.General.UP c q r w ∧
+        ∃ p ∈ PrimeGrid.primes q r,
+          (x = PrimeGrid.General.point c p (PrimeGrid.numerator w p) ∨
+              x = PrimeGrid.General.point (-c) p (PrimeGrid.numerator w p)) ∧
+            ∀ i ∈ PrimeGrid.primes q r, x ∉ interior (PrimeGrid.General.cell c i (PrimeGrid.numerator w i))
+@PrimeGrid.General.fixed_mass : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    ∀ (i : Fin n) (a : Fin (d i)), (PrimeGrid.law d).real (PrimeGrid.General.fixedDigit d i a) = 1 / ↑(d i)
+@PrimeGrid.General.fixed_conditional : ∀ {n : ℕ} {d : Fin n → ℕ},
+  (∀ (i : Fin n), 2 ≤ d i) →
+    ∀ (i : Fin n) (a : Fin (d i)) (A : Set (PrimeGrid.Sample d)),
+      (PrimeGrid.law d)[|PrimeGrid.General.fixedDigit d i a].real A =
+        Finset.univ.expect fun w => A.indicator 1 (Function.update w i a)
+@PrimeGrid.General.exposure_probability : ∀ {c : ℝ} {n : ℕ} {d : Fin n → ℕ} {q r : ℕ} {S : Finset (Fin n)},
+  0 < PrimeGrid.General.beta c →
+    2 ≤ q →
+      2 * ↑(PrimeGrid.General.k c) ≤ ↑q →
+        PrimeGrid.General.Comparison (↑(PrimeGrid.General.k c)) q →
+          (∀ (i : Fin n), 2 ≤ d i) →
+            Function.Injective d →
+              Finset.image d S = PrimeGrid.primes q r →
+                ∀ {i : Fin n},
+                  i ∈ S →
+                    ∀ (a : Fin (d i)) (t : ℝ),
+                      (PrimeGrid.law d)[|PrimeGrid.General.fixedDigit d i a].real
+                          {w |
+                            PrimeGrid.General.Exposed c S d (PrimeGrid.General.values w)
+                              (PrimeGrid.General.point t (d i) ↑a)} ≤
+                        4 * PrimeGrid.General.V (↑(PrimeGrid.General.k c)) q r *
+                          PrimeGrid.General.price c q (PrimeGrid.General.point t (d i) ↑a)
+'PrimeGrid.UniformTail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.uniform_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.uniform_ratio' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.uniformNat_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.VP_log_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.log_of_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.log_asymptotic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.avg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.update_agree' does not depend on any axioms
+'PrimeGrid.resample' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.F_resampled' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.mean_hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.conditional_F' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.centered_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.conditional_variance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.conditional_M' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.test_avg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.M_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.martingale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.expect_M' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.expect_F' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.integral_F' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.cell' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.finite_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.measurable_cell' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.hit_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.hit_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.tail_vol' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.tail_avoids' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.sum_hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.primes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.mem_primes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.P' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.VP' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.P_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.VP_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.VP_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.VP_le_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.prime_sum_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.weight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.W' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.weight_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.W_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.log_factorial_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.S' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.E' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.B' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.B_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.first_mertens' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.dyadic_top' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.bad' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.markov_dyadic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.dyadic_ae' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.AP' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.bP' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.K' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.C' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.K_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.C_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.scale_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.bP_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.bP_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.VP_ratio' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.ratio_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.AP_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.arithmetic_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.scale_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.rhs_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.countConst' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.countConst_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.countOK' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.count_eventually' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.growth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.growth_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.ratio_comparison' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.labelWeight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.labelWeight_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.envelope_point' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.driftConst' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.driftConst_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.driftSum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.envelope_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.drift_sum_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.drift_series' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.Good' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.good' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.Good.large' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.subseq' depends on axioms: [propext]
+'PrimeGrid.General.bad' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.subseq_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.subseq_top' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.log_subseq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.markov' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.failure_series' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.subsequence_ae' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.block_tendsto' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.sandwich' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.bracket' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.interpolate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.product_asymptotic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.log_of_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.log_asymptotic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.partition_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.deleted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.point' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.Exposed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.marks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.ends' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.deleted_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.endpoint_abs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.ends_deleted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.interior_hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.exposed_boundary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.few_marks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.component_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.component_crude' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.auxiliary_maximal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.prime_memLp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.total_drift_ae' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.real_maximal_finite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.cell' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.choices' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.strictChoices' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.actual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.measurable_cell' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.finite_hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.mem_cell' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.hit_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.actual_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.actual_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.strict_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.actual_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.measurable_actual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.actual_int' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.sum_hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.strips' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.strips_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.off_strips' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.actual_difference' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.edge_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.strip_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.prefixSet' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.Ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.ready_V_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.prefix_few' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.measurable_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.exposed_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.marks_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.labels' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.labels_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.expected_components' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.prefix_drift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.drift_integer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.envelope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.expected_drift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.lostP' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.lost_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.prime_location' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.FP_integrable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.lost_integrable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.deltaP_integrable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.prime_condExp_hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.prime_condExp_F' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.primeCenter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.prime_centered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.prime_centered_integrable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.prime_condExp_variance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.prime_condExp_square_integrable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.prime_components_integrable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.prime_expected_components' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.prime_drift_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.prime_drift_integer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.survive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.avoid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.free_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.survive_update' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.survive_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.avoid_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.after' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.cutoff_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.avoid_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.after_prod' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.cutoff_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.remaining_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.values' does not depend on any axioms
+'PrimeGrid.General.exposedFlag' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.flag_update' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.exposed_conditional' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.before' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.v_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.enum_large' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.all_indices' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.enum_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.variation_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.expect_F_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.second_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.increment_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.varianceConst' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.varianceConst_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.finite_second' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.finite_doob' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.mean_square' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.maxError' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.C' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.C_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.finite_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.maxError_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.finite_maximal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.beta_integer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.beta_not_int' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.intDist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.intDist_le_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.intDist_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.intDist_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.endpoint_separation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.integer_discrepancy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.UP_few' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.true_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.topological_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.expected_topological_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.beta_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.small_radius' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.small_drift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.cell_half' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.half_compatibility' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.gap_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.gap_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.distEdge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.distEdge_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.grid_separation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.stepConst' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.gridConst' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.step_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.grid_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.grid_root_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.grid_rev' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.cutoff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.price' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.logConst' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.logConst_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.price_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.price_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.gridBudget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.gridBudget_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.grid_average' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.Same' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.seen' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.num_project' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.same_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.seen_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.primeHistory' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.MP_adapted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.deltaP_predictable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.MP_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.prime_martingale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.project_avg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.windowSup' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.trunc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.Dstar' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.martMax' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.supLoss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.measurable_window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.measurable_trunc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.trunc_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.trunc_sup' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.window_transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.total_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.total_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.DP_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.Dstar_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.measurable_mart' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.measurable_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.martingale_maximal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.maximal_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.measurable_supLoss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.maximal_eventually' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.absDrift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.Dstar_series' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.integrable_max' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.maximal_finite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.prime_maximal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.mem_cell_interior' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.exposed_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.survivor_frontier' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.fixedDigit' does not depend on any axioms
+'PrimeGrid.General.fixed_inter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.fixed_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.fixed_conditional' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.exposure_probability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.prime_frontier' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.k' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.beta' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.k_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.beta_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.beta_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.lattice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.openLattice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.g' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.h' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.mem_lattice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.mem_openLattice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.open_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.g_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.measurable_g' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.periodic_g' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.g_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.abs_h' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.g_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.g_values' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.h_ae' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.h_ae_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.g_integer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.bounded_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.h_int' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.h_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.g_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.osc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.osc_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.interval_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.periodic_discrepancy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.integral_actual_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.conditional_variance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.condExp_centered_sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.condExp_variance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.conditional_M' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.M_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.martingale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.expect_M' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.square_integrable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.expect_F' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.F_le_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.Y_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.doob_L2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.increment_variance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.second_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.U' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.F' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.v' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.delta' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.lost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.D' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.variation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.X' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.M' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.Y' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.U_subset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.U_measurable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.U_finite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.v_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.v_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.D_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.F_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.M_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.Y_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.F_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.U_known' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.F_known' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.delta_known' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.delta_meas' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.D_known' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.D_predictable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.M_known' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.Y_known' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.M_frozen' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.variation_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.D_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.lost_update' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.F_update' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.mean_hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.condExp_hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.conditional_F' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.condExp_F' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.Piece' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.Pieces' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.Few' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.components' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.Few.minimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.Few.attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.Piece.one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.few_empty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.Few.union' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.Piece.meas' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.Piece.error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.periodic_int' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.Few.error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.g_int' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.discrepancy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.drift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.drift_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.UP' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.FP' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.ratio' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.deltaP' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.DP' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.MP' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.UP_finite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.UP_measurable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.FP_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.FP_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.FP_empty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.MP_empty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.U_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.F_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.X_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.delta_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.D_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.M_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.total_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.project_integrable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.project_integral' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.FP_meas' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.MP_meas' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.total_meas' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.MP_integrable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.MP_square_integrable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.total_integrable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.fac' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.V' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.logTarget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.fac_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.fac_half' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.V_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.V_le_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.V_empty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.prime_union' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.prime_disjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.V_chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.V_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.log_fac_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.logCost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.logCost_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.log_relative_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.inverse_square_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.log_comparison' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.scale_top' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.correction_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.uniform_power' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.mertens_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.logTarget_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.Comparison' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.comparison' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.inv_V_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.V_anti' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.V_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.realU' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.realF' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.realV' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.realU_finite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.realV_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.floor_U' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.floor_F' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.floor_V' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.realSupLoss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.floor_sup' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.realSup_meas' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.real_maximal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.real_product_of_nat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.real_log_of_nat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.real_product_asymptotic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.real_log_asymptotic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.joint_asymptotics' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.uniform_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.uniformReal_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.joint_limits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.slow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.damp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.remaining' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.slowConst' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.power_difference' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.slow_le_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.slowSum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.remaining_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.slow_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.remaining_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.slow_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.slow_series' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.squareTerm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.squareSum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.square_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.block_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.doubling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.squareConst' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.squareConst_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.square_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.tailTerm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.prime_series' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.square_series' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.family' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.Piece.preconnected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.piece_of_connected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.families_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.family_union' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.family_pieces' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.components_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.General.component_discrepancy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.ratio' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.supLoss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.partialLoss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.measurable_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.measurable_supLoss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.measurable_partial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.partial_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.partial_sup' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.maxErr_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.partial_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.partial_expect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.maximal_eventually' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.prime_maximal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.maximal_finite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.VP_chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.VP_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.VP_anti' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.sandwich' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.block_tendsto' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.UniformNat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.interpolate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.product_asymptotic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.finite_probability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.finite_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.finite_independence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.initial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.F_integrable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.X_integrable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.M_memLp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.history_frozen' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.known_avg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.condExp_eq_avg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.condExp_F' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.condExp_centered_sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.condExp_variance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.finite_maximal_pi' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.empty_horizon' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.le_peak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.peak_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.peak_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.peak_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.recordAbs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.record_known' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.record_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.absMax' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.absMax_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.doob_L2_of_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.doob_L2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.maxErr_pointwise' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.finite_maximal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.log_nat_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.log_nat_top' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.L' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.L_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.mertens' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.Sample' does not depend on any axioms
+'PrimeGrid.law' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.digit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.past' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.U' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.F' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.factor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.V' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.b' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.A' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.M' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.err' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.peak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.maxErr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.sample_nonempty' does not depend on any axioms
+'PrimeGrid.law_eq_pi' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.integral_law' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.mem_past' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.past_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.past_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.past_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.past_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.factor_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.V_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.V_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.b_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.A_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.b_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.b_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.U_subset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.U_measurable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.U_finite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.F_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.F_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.M_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.tail_subset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.F_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.Agree' does not depend on any axioms
+'PrimeGrid.Known' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.U_known' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.F_known' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.M_known' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.history' depends on axioms: [propext]
+'PrimeGrid.Agree.mono' does not depend on any axioms
+'PrimeGrid.filtration' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.Known.meas' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.F_meas' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.X' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.corrected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.X_meas' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.M_square_integrable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.maxErr_integrable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.frozen' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.orthogonal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.second_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.second_chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.second_moment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.Ω' depends on axioms: [propext]
+'PrimeGrid.marginal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.marginal_prob' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.μ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.prime_probability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.uniform_digit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.independent_digits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.projection_law' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.numerator' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.UP' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.FP' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.UP_finite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.UP_measurable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.FP_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.FP_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.FP_le_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.primes_empty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.FP_empty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.VP_empty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.len' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.enum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.enum_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.enum_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.idx' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.project' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.project_meas' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.project_law' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.enum_surj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.image_past' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.prefix_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.V_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.U_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.F_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.FP_meas' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.A_project' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.b_project' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.realPrimes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.mem_realPrimes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.realU' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.realF' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.realV' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.realU_finite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.realV_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.floor_primes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.floor_U' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.floor_F' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.floor_V' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.floor_ge_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.twice_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.log_floor_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.logCorrection' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.log_floor_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.log_floor_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.UniformReal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.floor_transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.real_product_of_nat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.real_log_of_nat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.real_product_asymptotic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.real_log_asymptotic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.realSupLoss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.floor_sup' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.realSup_meas' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.scale_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.real_maximal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.joint_asymptotics' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.D' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.D_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.D_known' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.D_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.delta_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeGrid.second_step' depends on axioms: [propext, Classical.choice, Quot.sound]

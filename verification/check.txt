@@ -1,0 +1,7 @@
+Matched 9 clean checkouts to the manifest.
+Verified 692 axiom reports for all named public declarations.
+682  propext, Classical.choice, Quot.sound
+  7  no axioms
+  3  propext
+The saved report matches the current output.
+All 253 original half-radius signatures match the baseline.
